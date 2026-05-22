@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Medical API – Swagger UI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui.min.css" />
+  <style>
+    /* ── Brand overrides ─────────────────────────────────── */
+    :root {
+      --brand:    #0f6cbf;
+      --brand-dk: #0a4f8f;
+      --bg:       #f4f7fb;
+    }
+    body { margin: 0; background: var(--bg); font-family: 'Segoe UI', sans-serif; }
+
+    /* Top bar */
+    .swagger-ui .topbar { background: var(--brand-dk); padding: 10px 20px; }
+    .swagger-ui .topbar .topbar-wrapper { gap: 12px; }
+    .swagger-ui .topbar .topbar-wrapper img { display: none; }
+    .swagger-ui .topbar .topbar-wrapper::before {
+      content: '🏥 Medical System API';
+      color: #fff;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: .5px;
+    }
+
+    /* Info section */
+    .swagger-ui .info { margin: 24px 0 8px; }
+    .swagger-ui .info .title { color: var(--brand-dk); font-size: 2rem; }
+
+    /* Tag headings */
+    .swagger-ui .opblock-tag { font-size: 1rem; font-weight: 600; }
+
+    /* Operation colours */
+    .swagger-ui .opblock.opblock-get    { border-color: #0f6cbf; background: #e8f2fb; }
+    .swagger-ui .opblock.opblock-post   { border-color: #1a7a4a; background: #e6f5ed; }
+    .swagger-ui .opblock.opblock-put    { border-color: #b45309; background: #fef3e2; }
+    .swagger-ui .opblock.opblock-delete { border-color: #c0392b; background: #fdecea; }
+
+    /* Execute button */
+    .swagger-ui .btn.execute { background: var(--brand); border-color: var(--brand); }
+    .swagger-ui .btn.execute:hover { background: var(--brand-dk); }
+  </style>
+</head>
+<body>
+  <div id="swagger-ui"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui-bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui-standalone-preset.min.js"></script>
+  <script>
+    SwaggerUIBundle({
+      url:            './swagger/openapi.json',
+      dom_id:         '#swagger-ui',
+      presets:        [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+      layout:         'StandaloneLayout',
+      deepLinking:    true,
+      tryItOutEnabled: true,
+      persistAuthorization: true,
+      defaultModelsExpandDepth: 1,
+      defaultModelExpandDepth:  2,
+    });
+  </script>
+</body>
+</html>

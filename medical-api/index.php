@@ -1,0 +1,116 @@
+<?php
+
+/**
+ * Medical System REST API
+ * Entry point — handles routing and CORS.
+ */
+
+// ── CORS headers ──────────────────────────────────────────────────────────────
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type, Authorization');
+header('Content-Type: application/json; charset=UTF-8');
+
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(200);
+    exit();
+}
+
+// ── Autoload controllers & config ─────────────────────────────────────────────
+require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/config/response.php';
+require_once __DIR__ . '/controllers/PatientsController.php';
+require_once __DIR__ . '/controllers/DrugsController.php';
+require_once __DIR__ . '/controllers/OpdController.php';
+require_once __DIR__ . '/controllers/SuppliersController.php';
+require_once __DIR__ . '/controllers/NotificationsController.php';
+require_once __DIR__ . '/controllers/UserController.php';
+require_once __DIR__ . '/controllers/OpdDrugTransController.php';
+require_once __DIR__ . '/controllers/ReasonController.php';
+require_once __DIR__ . '/controllers/ShiftTypeController.php';
+require_once __DIR__ . '/controllers/SymtomGroupController.php';
+
+
+// ── Parse request ─────────────────────────────────────────────────────────────
+$method = $_SERVER['REQUEST_METHOD'];
+$uri    = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+
+// Strip base path if API lives in a sub-directory e.g. /medical-api
+$basePath = '/medical-api';
+if (str_starts_with($uri, $basePath)) {
+    $uri = substr($uri, strlen($basePath));
+}
+
+$uri = rtrim($uri, '/') ?: '/';
+
+// ── Route table ───────────────────────────────────────────────────────────────
+// Pattern => [controller class, action without ID, action with ID]
+// ── Special routes (non-CRUD) ─────────────────────────────────────────────────
+if ($uri === '/users/login' && $method === 'POST') {
+    (new UserController())->login();
+    exit();
+}
+
+if ($uri === '/patients/search' && $method === 'GET') {
+    (new PatientsController())->search();
+    exit();
+}
+
+if ($uri === '/reasons/search' && $method === 'GET') {
+    (new ReasonController())->search();
+    exit();
+}
+
+if ($uri === '/shift-types/search' && $method === 'GET') {
+    (new ShiftTypeController())->search();
+    exit();
+}
+
+if ($uri === '/symtom-groups/search' && $method === 'GET') {
+    (new SymtomGroupController())->search();
+    exit();
+}
+
+$routes = [
+    '#^/users(/(\d+))?$#'         => ['UserController',         'index', 'show', 'update', 'destroy'],
+    '#^/patients(/(\d+))?$#'      => ['PatientsController',     'index', 'show', 'update', 'destroy'],
+    '#^/drugs(/(\d+))?$#'         => ['DrugsController',         'index', 'show', 'update', 'destroy'],
+    '#^/opd(/(\d+))?$#'           => ['OpdController',           'index', 'show', null,     'destroy'],
+    '#^/suppliers(/(\d+))?$#'     => ['SuppliersController',     'index', 'show', 'update', 'destroy'],
+    '#^/notifications(/(\d+))?$#'    => ['NotificationsController',    'index', 'show', null,     null      ],
+    '#^/opd-drug-trans(/(\d+))?$#'   => ['OpdDrugTransController',     'index', 'show', 'update', 'destroy'],
+    '#^/reasons(/(\d+))?$#'           => ['ReasonController',           'index', 'show', 'update', 'destroy'],
+    '#^/shift-types(/(\d+))?$#'      => ['ShiftTypeController',        'index', 'show', 'update', 'destroy'],
+    '#^/symtom-groups(/(\d+))?$#'   => ['SymtomGroupController',      'index', 'show', 'update', 'destroy'],
+];
+
+foreach ($routes as $pattern => [$class, $listAction, $showAction, $updateAction, $deleteAction]) {
+    if (!preg_match($pattern, $uri, $matches)) continue;
+
+    $controller = new $class();
+    $id         = isset($matches[2]) && $matches[2] !== '' ? (int)$matches[2] : null;
+
+    if ($id === null) {
+        // Collection route
+        match ($method) {
+            'GET'  => $controller->$listAction(),
+            'POST' => $controller->store(),
+            default => Response::error("Method $method not allowed", 405),
+        };
+    } else {
+        // Item route
+        match ($method) {
+            'GET'    => $controller->$showAction($id),
+            'PUT'    => $updateAction
+                           ? $controller->$updateAction($id)
+                           : Response::error("Method $method not allowed", 405),
+            'DELETE' => $deleteAction
+                           ? $controller->$deleteAction($id)
+                           : Response::error("Method $method not allowed", 405),
+            default  => Response::error("Method $method not allowed", 405),
+        };
+    }
+    exit();
+}
+
+Response::error('Route not found', 404);

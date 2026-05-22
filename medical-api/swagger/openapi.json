@@ -1,0 +1,876 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Medical System API",
+    "description": "REST API for db_medical — manages patients, drugs inventory, OPD visits, suppliers and stock notifications.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "Medical IT Team"
+    }
+  },
+  "servers": [
+    { "url": "/medical-api", "description": "Local development" }
+  ],
+  "tags": [
+    { "name": "Patients",      "description": "Patient management" },
+    { "name": "Drugs",         "description": "Drug inventory" },
+    { "name": "OPD",           "description": "Out-patient department visits" },
+    { "name": "Suppliers",     "description": "Drug suppliers" },
+    { "name": "Notifications", "description": "Stock-in notifications" },
+    { "name": "User",           "description": "User management" },
+    { "name": "OpdDrugTrans", "description": "OPD drug transaction lines" },
+    { "name": "Reasons",     "description": "Visit reason codes" },
+    { "name": "ShiftTypes",   "description": "Work shift types" },
+    { "name": "SymtomGroups", "description": "Symptom group classifications" }
+  ],
+  "paths": {
+    "/patients": {
+      "get": {
+        "tags": ["Patients"],
+        "summary": "List all patients",
+        "parameters": [
+          { "name": "page",   "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit",  "in": "query", "schema": { "type": "integer", "default": 20 } },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Search by name or code" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/PaginatedSuccess" }
+        }
+      },
+      "post": {
+        "tags": ["Patients"],
+        "summary": "Create a new patient",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PatientInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/patients/search": {
+      "get": {
+        "tags": ["Patients"],
+        "summary": "Search patients for autocomplete",
+        "description": "Returns a lightweight list of `code` + full name matched against `CONCAT(code, ' ', first_name, ' ', last_name)`. Capped at 30 results.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Search term matched against code, first name, and last name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching patients",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code":    { "type": "string", "example": "PAT-001" },
+                          "patient": { "type": "string", "example": "John Smith" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/patients/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["Patients"],
+        "summary": "Get a patient by ID",
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "put": {
+        "tags": ["Patients"],
+        "summary": "Update a patient",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PatientInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["Patients"],
+        "summary": "Delete a patient",
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/drugs": {
+      "get": {
+        "tags": ["Drugs"],
+        "summary": "List drugs",
+        "parameters": [
+          { "name": "page",      "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit",     "in": "query", "schema": { "type": "integer", "default": 20 } },
+          { "name": "search",    "in": "query", "schema": { "type": "string" } },
+          { "name": "low_stock", "in": "query", "schema": { "type": "integer", "enum": [0, 1] }, "description": "Filter drugs where stock ≤ min_stock" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/PaginatedSuccess" }
+        }
+      },
+      "post": {
+        "tags": ["Drugs"],
+        "summary": "Add a new drug",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/DrugInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/drugs/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["Drugs"],
+        "summary": "Get drug by ID",
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "put": {
+        "tags": ["Drugs"],
+        "summary": "Update a drug",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/DrugInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["Drugs"],
+        "summary": "Delete a drug",
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/opd": {
+      "get": {
+        "tags": ["OPD"],
+        "summary": "List OPD records",
+        "parameters": [
+          { "name": "page",         "in": "query", "schema": { "type": "integer" } },
+          { "name": "limit",        "in": "query", "schema": { "type": "integer" } },
+          { "name": "patient_code", "in": "query", "schema": { "type": "string" } },
+          { "name": "date_from",    "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "date_to",      "in": "query", "schema": { "type": "string", "format": "date" } }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/PaginatedSuccess" }
+        }
+      },
+      "post": {
+        "tags": ["OPD"],
+        "summary": "Create an OPD visit (with optional drug dispensing)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OpdInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/opd/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["OPD"],
+        "summary": "Get OPD record with drug transactions",
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["OPD"],
+        "summary": "Delete OPD record",
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/suppliers": {
+      "get": {
+        "tags": ["Suppliers"],
+        "summary": "List suppliers",
+        "parameters": [
+          { "name": "page",   "in": "query", "schema": { "type": "integer" } },
+          { "name": "limit",  "in": "query", "schema": { "type": "integer" } },
+          { "name": "search", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "$ref": "#/components/responses/PaginatedSuccess" } }
+      },
+      "post": {
+        "tags": ["Suppliers"],
+        "summary": "Create supplier",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SupplierInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/suppliers/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get":    { "tags": ["Suppliers"], "summary": "Get supplier",    "responses": { "200": { "$ref": "#/components/responses/Success" }, "404": { "$ref": "#/components/responses/NotFound" } } },
+      "put":    { "tags": ["Suppliers"], "summary": "Update supplier", "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SupplierInput" } } } }, "responses": { "200": { "$ref": "#/components/responses/Success" } } },
+      "delete": { "tags": ["Suppliers"], "summary": "Delete supplier", "responses": { "200": { "$ref": "#/components/responses/Success" }, "404": { "$ref": "#/components/responses/NotFound" } } }
+    },
+    "/users": {
+      "get": {
+        "tags": ["User"],
+        "summary": "List all users",
+        "parameters": [
+          { "name": "page",   "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit",  "in": "query", "schema": { "type": "integer", "default": 20 } },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Search by user_name or staff_name" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/PaginatedSuccess" }
+        }
+      },
+      "post": {
+        "tags": ["User"],
+        "summary": "Create a new user",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UserInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/users/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["User"],
+        "summary": "Get a user by ID",
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "put": {
+        "tags": ["User"],
+        "summary": "Update a user",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UserUpdateInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["User"],
+        "summary": "Delete a user",
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/users/login": {
+      "post": {
+        "tags": ["User"],
+        "summary": "Authenticate a user",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UserLoginInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "401": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/opd-drug-trans": {
+      "get": {
+        "tags": ["OpdDrugTrans"],
+        "summary": "List OPD drug transactions",
+        "parameters": [
+          { "name": "page",      "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit",     "in": "query", "schema": { "type": "integer", "default": 20 } },
+          { "name": "opd_no",    "in": "query", "schema": { "type": "integer" }, "description": "Filter by OPD visit ID" },
+          { "name": "drug_code", "in": "query", "schema": { "type": "string"  }, "description": "Filter by drug code" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/PaginatedSuccess" }
+        }
+      },
+      "post": {
+        "tags": ["OpdDrugTrans"],
+        "summary": "Create a drug transaction (deducts stock)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OpdDrugTransInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/opd-drug-trans/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["OpdDrugTrans"],
+        "summary": "Get a drug transaction by ID",
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "put": {
+        "tags": ["OpdDrugTrans"],
+        "summary": "Update quantity (adjusts stock by difference)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OpdDrugTransUpdateInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "delete": {
+        "tags": ["OpdDrugTrans"],
+        "summary": "Delete a drug transaction (restores stock)",
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/reasons/search": {
+      "get": {
+        "tags": ["Reasons"],
+        "summary": "Search reasons for autocomplete",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string" }, "description": "Search term matched against code and reason_name" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching reasons",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/ReasonSearchResult" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reasons": {
+      "get": {
+        "tags": ["Reasons"],
+        "summary": "List all reasons",
+        "parameters": [
+          { "name": "page",   "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit",  "in": "query", "schema": { "type": "integer", "default": 20 } },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Filter by code or reason_name" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/PaginatedSuccess" }
+        }
+      },
+      "post": {
+        "tags": ["Reasons"],
+        "summary": "Create a reason",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReasonInput" } } }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/reasons/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get":    { "tags": ["Reasons"], "summary": "Get reason by ID",  "responses": { "200": { "$ref": "#/components/responses/Success" }, "404": { "$ref": "#/components/responses/NotFound" } } },
+      "put":    { "tags": ["Reasons"], "summary": "Update a reason",   "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReasonInput" } } } }, "responses": { "200": { "$ref": "#/components/responses/Success" }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/NotFound" } } },
+      "delete": { "tags": ["Reasons"], "summary": "Delete a reason",   "responses": { "200": { "$ref": "#/components/responses/Success" }, "404": { "$ref": "#/components/responses/NotFound" } } }
+    },
+    "/shift-types/search": {
+      "get": {
+        "tags": ["ShiftTypes"],
+        "summary": "Search shift types for autocomplete",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string" }, "description": "Search term matched against code and shift_name" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching shift types",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/ShiftTypeSearchResult" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shift-types": {
+      "get": {
+        "tags": ["ShiftTypes"],
+        "summary": "List all shift types",
+        "parameters": [
+          { "name": "page",   "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit",  "in": "query", "schema": { "type": "integer", "default": 20 } },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Filter by code or shift_name" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/PaginatedSuccess" }
+        }
+      },
+      "post": {
+        "tags": ["ShiftTypes"],
+        "summary": "Create a shift type",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ShiftTypeInput" } } }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/shift-types/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get":    { "tags": ["ShiftTypes"], "summary": "Get shift type by ID", "responses": { "200": { "$ref": "#/components/responses/Success" }, "404": { "$ref": "#/components/responses/NotFound" } } },
+      "put":    { "tags": ["ShiftTypes"], "summary": "Update a shift type",  "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ShiftTypeInput" } } } }, "responses": { "200": { "$ref": "#/components/responses/Success" }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/NotFound" } } },
+      "delete": { "tags": ["ShiftTypes"], "summary": "Delete a shift type",  "responses": { "200": { "$ref": "#/components/responses/Success" }, "404": { "$ref": "#/components/responses/NotFound" } } }
+    },
+    "/symtom-groups/search": {
+      "get": {
+        "tags": ["SymtomGroups"],
+        "summary": "Search symptom groups for autocomplete",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string" }, "description": "Search term matched against code, name_th, and name_en" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching symptom groups",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/SymtomGroupSearchResult" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/symtom-groups": {
+      "get": {
+        "tags": ["SymtomGroups"],
+        "summary": "List all symptom groups",
+        "parameters": [
+          { "name": "page",   "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit",  "in": "query", "schema": { "type": "integer", "default": 20 } },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Filter by code, name_th, or name_en" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/PaginatedSuccess" }
+        }
+      },
+      "post": {
+        "tags": ["SymtomGroups"],
+        "summary": "Create a symptom group",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SymtomGroupInput" } } }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/symtom-groups/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get":    { "tags": ["SymtomGroups"], "summary": "Get symptom group by ID", "responses": { "200": { "$ref": "#/components/responses/Success" }, "404": { "$ref": "#/components/responses/NotFound" } } },
+      "put":    { "tags": ["SymtomGroups"], "summary": "Update a symptom group",  "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SymtomGroupInput" } } } }, "responses": { "200": { "$ref": "#/components/responses/Success" }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/NotFound" } } },
+      "delete": { "tags": ["SymtomGroups"], "summary": "Delete a symptom group",  "responses": { "200": { "$ref": "#/components/responses/Success" }, "404": { "$ref": "#/components/responses/NotFound" } } }
+    },
+    "/notifications": {
+      "get": {
+        "tags": ["Notifications"],
+        "summary": "List stock-in notifications",
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      },
+      "post": {
+        "tags": ["Notifications"],
+        "summary": "Add stock-in (updates drug stock automatically)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/NotificationInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Id": {
+        "name": "id", "in": "path", "required": true,
+        "schema": { "type": "integer" }
+      }
+    },
+    "responses": {
+      "Success": {
+        "description": "Successful response",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ApiResponse" }
+          }
+        }
+      },
+      "PaginatedSuccess": {
+        "description": "Paginated response",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/PaginatedResponse" }
+          }
+        }
+      },
+      "Error": {
+        "description": "Validation error",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Not found",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "ApiResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean" },
+          "message": { "type": "string" },
+          "data":    { "type": "object" }
+        }
+      },
+      "PaginatedResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean" },
+          "message": { "type": "string" },
+          "data": {
+            "type": "object",
+            "properties": {
+              "items":       { "type": "array", "items": {} },
+              "total":       { "type": "integer" },
+              "page":        { "type": "integer" },
+              "limit":       { "type": "integer" },
+              "total_pages": { "type": "integer" }
+            }
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": false },
+          "message": { "type": "string" }
+        }
+      },
+      "PatientInput": {
+        "type": "object",
+        "required": ["first_name", "last_name", "gender"],
+        "properties": {
+          "first_name":    { "type": "string" },
+          "last_name":     { "type": "string" },
+          "department":    { "type": "string" },
+          "position":      { "type": "string" },
+          "gender":        { "type": "string", "enum": ["M", "F"] },
+          "birth_date":    { "type": "string", "format": "date-time" },
+          "customer_code": { "type": "string" }
+        }
+      },
+      "DrugInput": {
+        "type": "object",
+        "required": ["drug_name", "drug_type", "unit"],
+        "properties": {
+          "drug_name": { "type": "string" },
+          "drug_type": { "type": "string" },
+          "unit":      { "type": "string" },
+          "min_stock": { "type": "integer" },
+          "stock":     { "type": "integer" },
+          "bar_code":  { "type": "string" }
+        }
+      },
+      "OpdInput": {
+        "type": "object",
+        "required": ["patient_code", "admiss_date"],
+        "properties": {
+          "patient_code":  { "type": "string" },
+          "admiss_date":   { "type": "string", "format": "date" },
+          "admiss_time":   { "type": "string", "format": "time" },
+          "shift_type":    { "type": "string" },
+          "reason":        { "type": "string" },
+          "bp":            { "type": "integer" },
+          "temperature":   { "type": "number" },
+          "pulse":         { "type": "number" },
+          "symtomp_group": { "type": "string" },
+          "symtomp_type":  { "type": "string" },
+          "is_transfer":   { "type": "boolean" },
+          "hospital":      { "type": "string" },
+          "is_issue":      { "type": "boolean" },
+          "issue_start":   { "type": "string", "format": "date-time" },
+          "issue_end":     { "type": "string", "format": "date-time" },
+          "drugs": {
+            "type": "array",
+            "description": "Drugs to dispense in this visit",
+            "items": {
+              "type": "object",
+              "properties": {
+                "drug_code": { "type": "string" },
+                "quantity":  { "type": "integer" }
+              }
+            }
+          }
+        }
+      },
+      "SupplierInput": {
+        "type": "object",
+        "required": ["supplier_name"],
+        "properties": {
+          "supplier_name": { "type": "string" },
+          "address":       { "type": "string" },
+          "district":      { "type": "string" },
+          "province":      { "type": "string" },
+          "tel_no":        { "type": "string" },
+          "email":         { "type": "string", "format": "email" }
+        }
+      },
+      "NotificationInput": {
+        "type": "object",
+        "required": ["drug_code", "lot_number", "qty"],
+        "properties": {
+          "drug_code":  { "type": "string" },
+          "lot_number": { "type": "string" },
+          "qty":        { "type": "integer", "description": "Quantity to add to stock" }
+        }
+      },
+      "UserInput": {
+        "type": "object",
+        "required": ["user_name", "staff_name", "password"],
+        "properties": {
+          "user_name":     { "type": "string" },
+          "staff_name":    { "type": "string" },
+          "password":      { "type": "string", "format": "password" },
+          "description":   { "type": "string" },
+          "photo_profile": { "type": "string" },
+          "role":          { "type": "string", "enum": ["admin", "staff"], "description": "User role for access control" }
+        }
+      },
+      "UserUpdateInput": {
+        "type": "object",
+        "properties": {
+          "user_name":     { "type": "string" },
+          "staff_name":    { "type": "string" },
+          "password":      { "type": "string", "format": "password", "description": "Leave blank to keep existing password" },
+          "description":   { "type": "string" },
+          "photo_profile": { "type": "string" },
+          "role":          { "type": "string", "enum": ["admin", "staff"], "description": "User role for access control" }
+        }
+      },
+      "UserLoginInput": {
+        "type": "object",
+        "required": ["user_name", "password"],
+        "properties": {
+          "user_name": { "type": "string" },
+          "password":  { "type": "string", "format": "password" }
+        }
+      },
+      "OpdDrugTransInput": {
+        "type": "object",
+        "required": ["opd_no", "drug_code", "quantity"],
+        "properties": {
+          "opd_no":    { "type": "integer", "description": "OPD visit ID" },
+          "drug_code": { "type": "string" },
+          "quantity":  { "type": "integer", "minimum": 1 }
+        }
+      },
+      "OpdDrugTransUpdateInput": {
+        "type": "object",
+        "required": ["quantity"],
+        "properties": {
+          "quantity": { "type": "integer", "minimum": 1, "description": "New quantity — stock is adjusted by the difference" }
+        }
+      },
+      "ReasonInput": {
+        "type": "object",
+        "required": ["code", "reason_name"],
+        "properties": {
+          "code":        { "type": "string", "maxLength": 10 },
+          "reason_name": { "type": "string", "maxLength": 200 }
+        }
+      },
+      "ReasonSearchResult": {
+        "type": "object",
+        "properties": {
+          "code":        { "type": "string" },
+          "reason_name": { "type": "string" }
+        }
+      },
+      "ShiftTypeInput": {
+        "type": "object",
+        "required": ["code", "shift_name"],
+        "properties": {
+          "code":       { "type": "string", "maxLength": 200 },
+          "shift_name": { "type": "string", "maxLength": 100 }
+        }
+      },
+      "ShiftTypeSearchResult": {
+        "type": "object",
+        "properties": {
+          "code":       { "type": "string" },
+          "shift_name": { "type": "string" }
+        }
+      },
+      "SymtomGroupInput": {
+        "type": "object",
+        "required": ["code", "name_th"],
+        "properties": {
+          "code":    { "type": "string", "maxLength": 20 },
+          "name_th": { "type": "string", "maxLength": 200 },
+          "name_en": { "type": "string", "maxLength": 200 }
+        }
+      },
+      "SymtomGroupSearchResult": {
+        "type": "object",
+        "properties": {
+          "code":    { "type": "string" },
+          "name":    { "type": "string", "description": "CONCAT(name_th, ' / ', name_en) — name_en omitted if NULL" },
+          "name_th": { "type": "string" },
+          "name_en": { "type": "string", "nullable": true }
+        }
+      }
+    }
+  }
+}

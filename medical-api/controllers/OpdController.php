@@ -1,0 +1,178 @@
+<?php
+
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../config/response.php';
+
+class OpdController {
+    private PDO $db;
+
+    public function __construct() {
+        $database = new Database();
+        $this->db = $database->getConnection();
+    }
+
+    /** GET /opd */
+    public function index(): void {
+        $page   = max(1, (int)($_GET['page'] ?? 1));
+        $limit  = min(100, max(1, (int)($_GET['limit'] ?? 20)));
+        $offset = ($page - 1) * $limit;
+
+        $conditions = [];
+        $params     = [];
+
+        if (!empty($_GET['patient_code'])) {
+            $conditions[] = 'o.patient_code = :patient_code';
+            $params[':patient_code'] = $_GET['patient_code'];
+        }
+        if (!empty($_GET['date_from'])) {
+            $conditions[] = 'o.admiss_date >= :date_from';
+            $params[':date_from'] = $_GET['date_from'];
+        }
+        if (!empty($_GET['date_to'])) {
+            $conditions[] = 'o.admiss_date <= :date_to';
+            $params[':date_to'] = $_GET['date_to'];
+        }
+
+        $where = $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
+
+        $countStmt = $this->db->prepare("SELECT COUNT(*) FROM opd o $where");
+        $countStmt->execute($params);
+        $total = (int)$countStmt->fetchColumn();
+
+        $stmt = $this->db->prepare("
+            SELECT o.*, CONCAT(p.first_name, ' ', p.last_name) AS patient_name
+            FROM opd o
+            LEFT JOIN patients p ON p.code = o.patient_code
+            $where
+            ORDER BY o.id DESC
+            LIMIT :limit OFFSET :offset
+        ");
+        foreach ($params as $k => $v) $stmt->bindValue($k, $v);
+        $stmt->bindValue(':limit',  $limit,  PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+
+        Response::success([
+            'items'       => $stmt->fetchAll(),
+            'total'       => $total,
+            'page'        => $page,
+            'limit'       => $limit,
+            'total_pages' => (int)ceil($total / $limit),
+        ]);
+    }
+
+    /** GET /opd/{id} */
+    public function show(int $id): void {
+        $stmt = $this->db->prepare("
+            SELECT o.*, CONCAT(p.first_name, ' ', p.last_name) AS patient_name
+            FROM opd o
+            LEFT JOIN patients p ON p.code = o.patient_code
+            WHERE o.id = :id
+        ");
+        $stmt->execute([':id' => $id]);
+        $opd = $stmt->fetch();
+        if (!$opd) Response::notFound('OPD record not found');
+
+        // Fetch related drug transactions
+        $dStmt = $this->db->prepare("
+            SELECT t.*, d.drug_name, d.unit
+            FROM opd_drugs_trans t
+            LEFT JOIN drugs_store d ON d.drug_code = t.drug_code
+            WHERE t.opd_no = :opd_no
+        ");
+        $dStmt->execute([':opd_no' => $id]);
+        $opd['drugs'] = $dStmt->fetchAll();
+
+        Response::success($opd);
+    }
+
+    /** POST /opd */
+    public function store(): void {
+        $body     = $this->getBody();
+        $required = ['patient_code', 'admiss_date'];
+        foreach ($required as $field) {
+            if (empty($body[$field])) Response::error("Field '$field' is required");
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare("
+                INSERT INTO opd (patient_code, admiss_date, admiss_time, shift_type, reason, bp, temperature,
+                    pulse, symtomp_group, symtomp_type, rest_from, rest_to, is_transfer, hospital,
+                    issue_start, issue_end, is_issue)
+                VALUES (:patient_code, :admiss_date, :admiss_time, :shift_type, :reason, :bp, :temperature,
+                    :pulse, :symtomp_group, :symtomp_type, :rest_from, :rest_to, :is_transfer, :hospital,
+                    :issue_start, :issue_end, :is_issue)
+            ");
+            $stmt->execute([
+                ':patient_code'  => $body['patient_code'],
+                ':admiss_date'   => $body['admiss_date'],
+                ':admiss_time'   => $body['admiss_time']   ?? null,
+                ':shift_type'    => $body['shift_type']    ?? null,
+                ':reason'        => $body['reason']        ?? null,
+                ':bp'            => $body['bp']            ?? null,
+                ':temperature'   => $body['temperature']   ?? null,
+                ':pulse'         => $body['pulse']         ?? null,
+                ':symtomp_group' => $body['symtomp_group'] ?? null,
+                ':symtomp_type'  => $body['symtomp_type']  ?? null,
+                ':rest_from'     => $body['rest_from']     ?? null,
+                ':rest_to'       => $body['rest_to']       ?? null,
+                ':is_transfer'   => $body['is_transfer']   ?? 0,
+                ':hospital'      => $body['hospital']      ?? null,
+                ':issue_start'   => $body['issue_start']   ?? null,
+                ':issue_end'     => $body['issue_end']     ?? null,
+                ':is_issue'      => $body['is_issue']      ?? 0,
+            ]);
+            $opdId = (int)$this->db->lastInsertId();
+
+            // Insert drug transactions if provided
+            if (!empty($body['drugs']) && is_array($body['drugs'])) {
+                $dStmt = $this->db->prepare("
+                    INSERT INTO opd_drugs_trans (opd_no, drug_code, quantity, created_date)
+                    VALUES (:opd_no, :drug_code, :quantity, NOW())
+                ");
+                foreach ($body['drugs'] as $drug) {
+                    if (empty($drug['drug_code']) || empty($drug['quantity'])) continue;
+                    $dStmt->execute([
+                        ':opd_no'    => $opdId,
+                        ':drug_code' => $drug['drug_code'],
+                        ':quantity'  => (int)$drug['quantity'],
+                    ]);
+                    // Deduct stock
+                    $this->db->prepare("
+                        UPDATE drugs_store SET stock = stock - :qty, updated_date = NOW()
+                        WHERE drug_code = :drug_code AND stock >= :qty2
+                    ")->execute([
+                        ':qty'       => (int)$drug['quantity'],
+                        ':drug_code' => $drug['drug_code'],
+                        ':qty2'      => (int)$drug['quantity'],
+                    ]);
+                }
+            }
+
+            $this->db->commit();
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            Response::error('Failed to create OPD record: ' . $e->getMessage(), 500);
+        }
+
+        $this->show($opdId);
+    }
+
+    /** DELETE /opd/{id} */
+    public function destroy(int $id): void {
+        $stmt = $this->db->prepare("SELECT id FROM opd WHERE id = :id");
+        $stmt->execute([':id' => $id]);
+        if (!$stmt->fetch()) Response::notFound('OPD record not found');
+
+        $this->db->prepare("DELETE FROM opd_drugs_trans WHERE opd_no = :id")->execute([':id' => $id]);
+        $this->db->prepare("DELETE FROM opd WHERE id = :id")->execute([':id' => $id]);
+        Response::success(null, 'OPD record deleted');
+    }
+
+    private function getBody(): array {
+        $body = json_decode(file_get_contents('php://input'), true) ?? [];
+        if (json_last_error() !== JSON_ERROR_NONE) Response::error('Invalid JSON body');
+        return $body;
+    }
+}
