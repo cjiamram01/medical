@@ -41,8 +41,9 @@
               <td><span class="badge" :class="o.is_transfer ? 'badge-yellow' : 'badge-gray'">{{ o.is_transfer ? 'Yes' : 'No' }}</span></td>
               <td>
                 <div class="action-btns">
-                  <button class="btn btn-secondary btn-sm" @click="viewDetail(o)">👁️</button>
-                  <button class="btn btn-danger btn-sm" @click="confirmDelete(o)">🗑️</button>
+                  <button class="btn btn-secondary btn-sm" @click="viewDetail(o)" title="View detail">👁️</button>
+                  <button class="btn btn-primary btn-sm" @click="router.push(`/opd/${o.id}/edit`)" title="Edit">✏️</button>
+                  <button class="btn btn-danger btn-sm" @click="confirmDelete(o)" title="Delete">🗑️</button>
                 </div>
               </td>
             </tr>

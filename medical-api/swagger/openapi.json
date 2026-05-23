@@ -129,6 +129,34 @@
         }
       }
     },
+    "/drugs/search": {
+      "get": {
+        "tags": ["Drugs"],
+        "summary": "Search drugs by code or name",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string" }, "description": "Search term matched against drug_code and drug_name" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching drugs (max 30)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "data": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/DrugSearchResult" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/drugs": {
       "get": {
         "tags": ["Drugs"],
@@ -234,6 +262,22 @@
         "responses": {
           "200": { "$ref": "#/components/responses/Success" },
           "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "put": {
+        "tags": ["OPD"],
+        "summary": "Update an OPD visit (replaces drug transactions when drugs key is present)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OpdInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/Error" }
         }
       },
       "delete": {
@@ -711,6 +755,15 @@
           "customer_code": { "type": "string" }
         }
       },
+      "DrugSearchResult": {
+        "type": "object",
+        "properties": {
+          "drug_code": { "type": "string" },
+          "drug_name": { "type": "string" },
+          "unit":      { "type": "string" },
+          "stock":     { "type": "integer" }
+        }
+      },
       "DrugInput": {
         "type": "object",
         "required": ["drug_name", "drug_type", "unit"],
@@ -737,6 +790,8 @@
           "pulse":         { "type": "number" },
           "symtomp_group": { "type": "string" },
           "symtomp_type":  { "type": "string" },
+          "rest_from":     { "type": "string", "format": "time" },
+          "rest_to":       { "type": "string", "format": "time" },
           "is_transfer":   { "type": "boolean" },
           "hospital":      { "type": "string" },
           "is_issue":      { "type": "boolean" },

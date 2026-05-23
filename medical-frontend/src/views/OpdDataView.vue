@@ -3,8 +3,8 @@
     <!-- Header -->
     <div class="page-header">
       <div>
-        <h1 class="page-title">{{ isEdit ? `Edit OPD Visit #${routeId}` : 'New OPD Visit' }}</h1>
-        <p class="page-subtitle">{{ isEdit ? 'Update existing visit record' : 'Register a new out-patient visit' }}</p>
+        <h1 class="page-title">{{ isEdit ? `แก้ไขการเข้ารับบริการ OPD #${routeId}` : 'บันทึกการเข้ารับบริการ OPD' }}</h1>
+        <p class="page-subtitle">{{ isEdit ? 'Update existing visit record · แก้ไขข้อมูลการเข้ารับบริการ' : 'Register a new out-patient visit · ลงทะเบียนผู้ป่วยนอก' }}</p>
       </div>
       <button class="btn btn-secondary" @click="router.push('/opd')">← Back to list</button>
     </div>
@@ -15,10 +15,10 @@
 
       <!-- ── Visit Info ──────────────────────────────────────────────────────── -->
       <div class="card form-section">
-        <h3 class="section-title">Visit Information</h3>
+        <h3 class="section-title">Visit Information <span class="section-title-th">ข้อมูลการเข้ารับบริการ</span></h3>
         <div class="grid-2">
           <div class="form-group">
-            <label class="form-label">Patient Code <span class="required">*</span></label>
+            <label class="form-label">Patient Code / รหัสผู้ป่วย <span class="required">*</span></label>
             <div class="autocomplete-wrap" ref="acWrap">
               <div class="ac-input-row">
                 <input
@@ -62,15 +62,15 @@
             </div>
           </div>
           <div class="form-group">
-            <label class="form-label">Admission Date <span class="required">*</span></label>
+            <label class="form-label">Admission Date / วันที่เข้ารับบริการ <span class="required">*</span></label>
             <input v-model="form.admiss_date" type="date" class="form-control" required />
           </div>
           <div class="form-group">
-            <label class="form-label">Admission Time</label>
+            <label class="form-label">Admission Time / เวลาเข้ารับบริการ</label>
             <input v-model="form.admiss_time" type="time" class="form-control" />
           </div>
           <div class="form-group">
-            <label class="form-label">Shift Type</label>
+            <label class="form-label">Shift Type / ประเภทกะ</label>
             <select v-model="form.shift_type" class="form-control">
               <option value="">— Select —</option>
               <option value="S01">เช้า (Day Shift)</option>
@@ -80,7 +80,7 @@
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Reason for Visit</label>
+          <label class="form-label">Reason for Visit / สาเหตุการเข้ารับบริการ</label>
           <select v-model="form.reason" class="form-control">
             <option value="">— Select reason —</option>
             <option v-for="r in reasons" :key="r.code" :value="r.code">
@@ -92,18 +92,18 @@
 
       <!-- ── Vitals ─────────────────────────────────────────────────────────── -->
       <div class="card form-section">
-        <h3 class="section-title">Vitals</h3>
+        <h3 class="section-title">Vitals <span class="section-title-th">สัญญาณชีพ</span></h3>
         <div class="grid-3">
           <div class="form-group">
-            <label class="form-label">Blood Pressure (mmHg)</label>
+            <label class="form-label">Blood Pressure / ความดันโลหิต (mmHg)</label>
             <input v-model.number="form.bp" type="number" min="0" class="form-control" placeholder="120" />
           </div>
           <div class="form-group">
-            <label class="form-label">Temperature (°C)</label>
+            <label class="form-label">Temperature / อุณหภูมิ (°C)</label>
             <input v-model.number="form.temperature" type="number" step="0.1" min="0" class="form-control" placeholder="37.0" />
           </div>
           <div class="form-group">
-            <label class="form-label">Pulse (bpm)</label>
+            <label class="form-label">Pulse / ชีพจร (bpm)</label>
             <input v-model.number="form.pulse" type="number" min="0" class="form-control" placeholder="80" />
           </div>
         </div>
@@ -111,57 +111,82 @@
 
       <!-- ── Symptoms ───────────────────────────────────────────────────────── -->
       <div class="card form-section">
-        <h3 class="section-title">Symptoms</h3>
+        <h3 class="section-title">Symptoms <span class="section-title-th">อาการ</span></h3>
         <div class="grid-2">
           <div class="form-group">
-            <label class="form-label">Symptom Group</label>
-            <select v-model="form.symtomp_group" class="form-control">
-              <option value="">— Select symptom group —</option>
-              <option v-for="g in symtomGroups" :key="g.code" :value="g.code">
-                {{ g.code }} — {{ g.name }}
-              </option>
-            </select>
+            <label class="form-label">Symptom Group / กลุ่มอาการ</label>
+            <div class="autocomplete-wrap" ref="sgWrap">
+              <div class="ac-input-row">
+                <input
+                  v-model="sgFilter"
+                  class="form-control"
+                  :placeholder="form.symtomp_group ? sgSelectedLabel : '— Select symptom group —'"
+                  autocomplete="off"
+                  @focus="sgOpen = true"
+                  @input="sgOpen = true"
+                  @keydown.escape="sgOpen = false"
+                />
+                <button v-if="form.symtomp_group" type="button" class="ac-clear-btn" @click="sgClear">✕</button>
+              </div>
+              <ul v-if="sgOpen && sgFiltered.length" class="ac-dropdown">
+                <li
+                  v-for="g in sgFiltered"
+                  :key="g.code"
+                  class="ac-item"
+                  @mousedown.prevent="sgPick(g)"
+                >
+                  <span class="ac-code">{{ g.code }}</span>
+                  <span class="ac-name">{{ g.name }}</span>
+                </li>
+              </ul>
+              <div v-else-if="sgOpen && sgFilter && !sgFiltered.length" class="ac-status">No results</div>
+            </div>
           </div>
           <div class="form-group">
-            <label class="form-label">Symptom Type</label>
-            <input v-model="form.symtomp_type" class="form-control" placeholder="e.g. Cough" />
+            <label class="form-label">Symptom Type / ประเภทการเจ็บป่วย</label>
+            <select v-model="form.symtomp_type" class="form-control">
+              <option value="">— Select —</option>
+              <option value="T01">นอกเวลาทำงาน</option>
+              <option value="T02">ในเวลาทำงาน</option>
+              <option value="T03">อุบัติเหตุ</option>
+            </select>
           </div>
         </div>
       </div>
 
       <!-- ── Transfer ───────────────────────────────────────────────────────── -->
       <div class="card form-section">
-        <h3 class="section-title">Transfer</h3>
+        <h3 class="section-title">Transfer <span class="section-title-th">การส่งต่อ</span></h3>
         <div class="toggle-row">
           <label class="toggle-label">
             <input type="checkbox" v-model="form.is_transfer" class="toggle-check" />
             <span class="toggle-box"></span>
-            Patient transferred to another hospital
+            ส่งต่อผู้ป่วยไปยังโรงพยาบาลอื่น (Patient transferred to another hospital)
           </label>
         </div>
         <div v-if="form.is_transfer" class="form-group" style="margin-top:14px">
-          <label class="form-label">Hospital Name</label>
-          <input v-model="form.hospital" class="form-control" placeholder="Destination hospital" />
+          <label class="form-label">Hospital Name / ชื่อโรงพยาบาล</label>
+          <input v-model="form.hospital" class="form-control" placeholder="ชื่อโรงพยาบาลที่ส่งต่อ" />
         </div>
       </div>
 
       <!-- ── Issue / Leave ──────────────────────────────────────────────────── -->
       <div class="card form-section">
-        <h3 class="section-title">Sick Leave / Issue</h3>
+        <h3 class="section-title">Sick Leave <span class="section-title-th">ใบรับรองแพทย์</span></h3>
         <div class="toggle-row">
           <label class="toggle-label">
             <input type="checkbox" v-model="form.is_issue" class="toggle-check" />
             <span class="toggle-box"></span>
-            Issue sick leave certificate
+            ออกใบรับรองแพทย์ (Issue sick leave certificate)
           </label>
         </div>
         <div v-if="form.is_issue" class="grid-2" style="margin-top:14px">
           <div class="form-group">
-            <label class="form-label">Issue Start</label>
+            <label class="form-label">Issue Start / วันที่เริ่มหยุด</label>
             <input v-model="form.issue_start" type="datetime-local" class="form-control" />
           </div>
           <div class="form-group">
-            <label class="form-label">Issue End</label>
+            <label class="form-label">Issue End / วันที่สิ้นสุด</label>
             <input v-model="form.issue_end" type="datetime-local" class="form-control" />
           </div>
         </div>
@@ -170,22 +195,47 @@
       <!-- ── Drug Dispensing ────────────────────────────────────────────────── -->
       <div class="card form-section">
         <div class="section-header-row">
-          <h3 class="section-title" style="margin-bottom:0">💊 Dispense Drugs</h3>
+          <h3 class="section-title" style="margin-bottom:0">💊 Dispense Drugs <span class="section-title-th">จ่ายยา</span></h3>
           <button type="button" class="btn btn-secondary btn-sm" @click="addDrug">+ Add Row</button>
         </div>
 
         <div v-if="form.drugs!.length === 0" class="drug-empty">No drugs added yet.</div>
 
         <div v-for="(drug, i) in form.drugs" :key="i" class="drug-row">
-          <div class="form-group" style="flex:1">
-            <label class="form-label">Drug Code</label>
-            <input v-model="drug.drug_code" class="form-control" placeholder="e.g. DRG-001" />
+          <span class="drug-index">{{ i + 1 }}</span>
+          <div class="autocomplete-wrap drug-ac" :ref="(el) => { if (el) drugWraps[i] = el as any }">
+            <div class="ac-input-row">
+              <input
+                v-model="drugQueries[i]"
+                class="form-control"
+                placeholder="Drug code or name..."
+                autocomplete="off"
+                @input="onDrugInput(i)"
+                @keydown.down.prevent="drugMove(i, 1)"
+                @keydown.up.prevent="drugMove(i, -1)"
+                @keydown.enter.prevent="drugConfirm(i)"
+                @keydown.escape="drugVisible[i] = false"
+              />
+              <button v-if="drug.drug_code" type="button" class="ac-clear-btn" @click="drugClear(i)">✕</button>
+            </div>
+            <ul v-if="drugVisible[i] && drugResults[i]?.length" class="ac-dropdown">
+              <li
+                v-for="(r, j) in drugResults[i]"
+                :key="r.drug_code"
+                class="ac-item"
+                :class="{ 'ac-item--active': j === drugNavIndex[i] }"
+                @mousedown.prevent="drugSelect(i, r)"
+              >
+                <span class="ac-code">{{ r.drug_code }}</span>
+                <span class="ac-name">{{ r.drug_name }}</span>
+                <span class="ac-stock">Stk: {{ r.stock }}</span>
+              </li>
+            </ul>
+            <div v-else-if="drugSearching[i]" class="ac-status">Searching…</div>
+            <div v-else-if="drugNoResult[i]" class="ac-status">No drugs found</div>
           </div>
-          <div class="form-group" style="width:140px">
-            <label class="form-label">Quantity</label>
-            <input v-model.number="drug.quantity" type="number" min="1" class="form-control" placeholder="1" />
-          </div>
-          <button type="button" class="btn btn-danger btn-sm btn-icon remove-btn" @click="removeDrug(i)">✕</button>
+          <input v-model.number="drug.quantity" type="number" min="1" class="form-control drug-qty" placeholder="Qty" />
+          <button type="button" class="btn btn-danger btn-sm btn-icon" @click="removeDrug(i)">✕</button>
         </div>
       </div>
 
@@ -297,20 +347,128 @@ function onClickOutside(e: MouseEvent) {
   if (acWrap.value && !acWrap.value.contains(e.target as Node)) {
     acVisible.value = false
   }
+  if (sgWrap.value && !sgWrap.value.contains(e.target as Node)) {
+    sgOpen.value = false
+    sgFilter.value = ''
+  }
+  drugWraps.value.forEach((wrap, i) => {
+    if (wrap && !wrap.contains(e.target as Node)) {
+      drugVisible.value[i] = false
+    }
+  })
 }
 
 onMounted(() => document.addEventListener('mousedown', onClickOutside))
 onBeforeUnmount(() => document.removeEventListener('mousedown', onClickOutside))
 
-// ── Symptom Group dropdown ────────────────────────────────────────────────────
+// ── Symptom Group searchable dropdown ─────────────────────────────────────────
 interface SymtomGroup { code: string; name: string }
 const symtomGroups = ref<SymtomGroup[]>([])
+const sgWrap       = ref<HTMLElement | null>(null)
+const sgFilter     = ref('')
+const sgOpen       = ref(false)
+
+const sgFiltered = computed(() => {
+  const q = sgFilter.value.toLowerCase()
+  if (!q) return symtomGroups.value
+  return symtomGroups.value.filter(
+    g => g.code.toLowerCase().includes(q) || g.name.toLowerCase().includes(q)
+  )
+})
+
+const sgSelectedLabel = computed(() =>
+  symtomGroups.value.find(g => g.code === form.value.symtomp_group)?.name ?? ''
+)
+
+function sgPick(g: SymtomGroup) {
+  form.value.symtomp_group = g.code
+  sgFilter.value = ''
+  sgOpen.value   = false
+}
+
+function sgClear() {
+  form.value.symtomp_group = ''
+  sgFilter.value = ''
+  sgOpen.value   = false
+}
 
 async function loadSymtomGroups() {
   try {
     const res = await api.get(`${config.api_route}/symtom-groups`, { params: { page: 1, limit: 200 } })
     symtomGroups.value = res.data.data.items
   } catch {}
+}
+
+// ── Drug autocomplete (per-row) ───────────────────────────────────────────────
+interface DrugResult { drug_code: string; drug_name: string; unit: string; stock: number }
+
+const drugWraps     = ref<(HTMLElement | null)[]>([])
+const drugQueries   = ref<string[]>([])
+const drugResults   = ref<DrugResult[][]>([])
+const drugVisible   = ref<boolean[]>([])
+const drugSearching = ref<boolean[]>([])
+const drugNoResult  = ref<boolean[]>([])
+const drugNavIndex  = ref<number[]>([])
+const drugTimers: ReturnType<typeof setTimeout>[] = []
+
+function onDrugInput(i: number) {
+  drugNoResult.value[i] = false
+  drugNavIndex.value[i] = -1
+  clearTimeout(drugTimers[i])
+  const q = drugQueries.value[i]?.trim()
+  if (!q) { drugResults.value[i] = []; drugVisible.value[i] = false; return }
+  drugTimers[i] = setTimeout(() => fetchDrugs(i, q), 300)
+}
+
+async function fetchDrugs(i: number, q: string) {
+  drugSearching.value[i] = true
+  drugVisible.value[i]   = true
+  try {
+    const res = await api.get(`${config.api_route}/drugs/search`, { params: { q } })
+    drugResults.value[i]  = res.data.data ?? []
+    drugNoResult.value[i] = drugResults.value[i].length === 0
+  } catch {
+    drugResults.value[i]  = []
+    drugNoResult.value[i] = true
+  } finally {
+    drugSearching.value[i] = false
+  }
+}
+
+function drugSelect(i: number, r: DrugResult) {
+  form.value.drugs![i].drug_code = r.drug_code
+  drugQueries.value[i]           = `${r.drug_code} — ${r.drug_name}`
+  drugVisible.value[i]           = false
+  drugResults.value[i]           = []
+  drugNoResult.value[i]          = false
+}
+
+function drugClear(i: number) {
+  form.value.drugs![i].drug_code = ''
+  drugQueries.value[i]           = ''
+  drugResults.value[i]           = []
+  drugVisible.value[i]           = false
+  drugNoResult.value[i]          = false
+}
+
+function drugMove(i: number, dir: 1 | -1) {
+  if (!drugResults.value[i]?.length) return
+  drugNavIndex.value[i] = Math.max(0, Math.min(drugResults.value[i].length - 1, (drugNavIndex.value[i] ?? -1) + dir))
+}
+
+function drugConfirm(i: number) {
+  const idx = drugNavIndex.value[i]
+  if (idx >= 0 && drugResults.value[i]?.[idx]) drugSelect(i, drugResults.value[i][idx])
+}
+
+function initDrugRow() {
+  drugQueries.value.push('')
+  drugResults.value.push([])
+  drugVisible.value.push(false)
+  drugSearching.value.push(false)
+  drugNoResult.value.push(false)
+  drugNavIndex.value.push(-1)
+  drugWraps.value.push(null)
 }
 
 const defaultForm = (): OpdInput => ({
@@ -336,10 +494,18 @@ const form = ref<OpdInput>(defaultForm())
 
 function addDrug() {
   form.value.drugs!.push({ drug_code: '', quantity: 1 })
+  initDrugRow()
 }
 
 function removeDrug(i: number) {
   form.value.drugs!.splice(i, 1)
+  drugQueries.value.splice(i, 1)
+  drugResults.value.splice(i, 1)
+  drugVisible.value.splice(i, 1)
+  drugSearching.value.splice(i, 1)
+  drugNoResult.value.splice(i, 1)
+  drugNavIndex.value.splice(i, 1)
+  drugWraps.value.splice(i, 1)
 }
 
 async function load() {
@@ -366,6 +532,14 @@ async function load() {
       issue_end:     d.issue_end   ? d.issue_end.slice(0, 16)   : '',
       drugs:         d.drugs       ?? [],
     }
+    const drugs = d.drugs ?? []
+    drugQueries.value   = drugs.map((dr: any) => dr.drug_code ? `${dr.drug_code}${dr.drug_name ? ' — ' + dr.drug_name : ''}` : '')
+    drugResults.value   = drugs.map(() => [])
+    drugVisible.value   = drugs.map(() => false)
+    drugSearching.value = drugs.map(() => false)
+    drugNoResult.value  = drugs.map(() => false)
+    drugNavIndex.value  = drugs.map(() => -1)
+    drugWraps.value     = drugs.map(() => null)
   } catch {
     error.value = 'Failed to load OPD record'
   } finally {
@@ -429,6 +603,12 @@ onMounted(() => { load(); loadReasons(); loadSymtomGroups() })
   padding-bottom: 10px;
   border-bottom: 1.5px solid var(--blue-100);
 }
+.section-title-th {
+  font-size: .8rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-left: 6px;
+}
 
 .section-header-row {
   display: flex;
@@ -483,14 +663,23 @@ onMounted(() => { load(); loadReasons(); loadSymtomGroups() })
 }
 .drug-row {
   display: flex;
-  gap: 12px;
-  align-items: flex-end;
-  padding: 12px;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
   background: var(--blue-50);
   border-radius: var(--radius-sm);
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
-.remove-btn { flex-shrink: 0; }
+.drug-index {
+  font-size: .72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  width: 18px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.drug-ac  { flex: 1; min-width: 0; }
+.drug-qty { width: 80px; flex-shrink: 0; }
 
 .form-actions {
   display: flex;
@@ -568,7 +757,8 @@ onMounted(() => { load(); loadReasons(); loadSymtomGroups() })
   white-space: nowrap;
   flex-shrink: 0;
 }
-.ac-name { font-size: .875rem; color: var(--text-primary); }
+.ac-name { font-size: .875rem; color: var(--text-primary); flex: 1; }
+.ac-stock { font-size: .75rem; color: var(--text-muted); white-space: nowrap; }
 
 .ac-status {
   padding: 10px 14px;

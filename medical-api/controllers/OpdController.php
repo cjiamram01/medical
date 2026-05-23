@@ -159,6 +159,103 @@ class OpdController {
         $this->show($opdId);
     }
 
+    /** PUT /opd/{id} */
+    public function update(int $id): void {
+        $stmt = $this->db->prepare("SELECT id FROM opd WHERE id = :id");
+        $stmt->execute([':id' => $id]);
+        if (!$stmt->fetch()) Response::notFound('OPD record not found');
+
+        $body = $this->getBody();
+
+        $this->db->beginTransaction();
+        try {
+            $this->db->prepare("
+                UPDATE opd SET
+                    patient_code   = :patient_code,
+                    admiss_date    = :admiss_date,
+                    admiss_time    = :admiss_time,
+                    shift_type     = :shift_type,
+                    reason         = :reason,
+                    bp             = :bp,
+                    temperature    = :temperature,
+                    pulse          = :pulse,
+                    symtomp_group  = :symtomp_group,
+                    symtomp_type   = :symtomp_type,
+                    rest_from      = :rest_from,
+                    rest_to        = :rest_to,
+                    is_transfer    = :is_transfer,
+                    hospital       = :hospital,
+                    issue_start    = :issue_start,
+                    issue_end      = :issue_end,
+                    is_issue       = :is_issue
+                WHERE id = :id
+            ")->execute([
+                ':id'            => $id,
+                ':patient_code'  => $body['patient_code']  ?? null,
+                ':admiss_date'   => $body['admiss_date']   ?? null,
+                ':admiss_time'   => $body['admiss_time']   ?? null,
+                ':shift_type'    => $body['shift_type']    ?? null,
+                ':reason'        => $body['reason']        ?? null,
+                ':bp'            => $body['bp']            ?? null,
+                ':temperature'   => $body['temperature']   ?? null,
+                ':pulse'         => $body['pulse']         ?? null,
+                ':symtomp_group' => $body['symtomp_group'] ?? null,
+                ':symtomp_type'  => $body['symtomp_type']  ?? null,
+                ':rest_from'     => $body['rest_from']     ?? null,
+                ':rest_to'       => $body['rest_to']       ?? null,
+                ':is_transfer'   => $body['is_transfer']   ?? 0,
+                ':hospital'      => $body['hospital']      ?? null,
+                ':issue_start'   => $body['issue_start']   ?? null,
+                ':issue_end'     => $body['issue_end']     ?? null,
+                ':is_issue'      => $body['is_issue']      ?? 0,
+            ]);
+
+            if (array_key_exists('drugs', $body)) {
+                // Restore stock for existing drug transactions
+                $existing = $this->db->prepare("SELECT drug_code, quantity FROM opd_drugs_trans WHERE opd_no = :id");
+                $existing->execute([':id' => $id]);
+                foreach ($existing->fetchAll() as $row) {
+                    $this->db->prepare("
+                        UPDATE drugs_store SET stock = stock + :qty, updated_date = NOW()
+                        WHERE drug_code = :drug_code
+                    ")->execute([':qty' => $row['quantity'], ':drug_code' => $row['drug_code']]);
+                }
+
+                $this->db->prepare("DELETE FROM opd_drugs_trans WHERE opd_no = :id")->execute([':id' => $id]);
+
+                if (is_array($body['drugs'])) {
+                    $dStmt = $this->db->prepare("
+                        INSERT INTO opd_drugs_trans (opd_no, drug_code, quantity, created_date)
+                        VALUES (:opd_no, :drug_code, :quantity, NOW())
+                    ");
+                    foreach ($body['drugs'] as $drug) {
+                        if (empty($drug['drug_code']) || empty($drug['quantity'])) continue;
+                        $dStmt->execute([
+                            ':opd_no'    => $id,
+                            ':drug_code' => $drug['drug_code'],
+                            ':quantity'  => (int)$drug['quantity'],
+                        ]);
+                        $this->db->prepare("
+                            UPDATE drugs_store SET stock = stock - :qty, updated_date = NOW()
+                            WHERE drug_code = :drug_code AND stock >= :qty2
+                        ")->execute([
+                            ':qty'       => (int)$drug['quantity'],
+                            ':drug_code' => $drug['drug_code'],
+                            ':qty2'      => (int)$drug['quantity'],
+                        ]);
+                    }
+                }
+            }
+
+            $this->db->commit();
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            Response::error('Failed to update OPD record: ' . $e->getMessage(), 500);
+        }
+
+        $this->show($id);
+    }
+
     /** DELETE /opd/{id} */
     public function destroy(int $id): void {
         $stmt = $this->db->prepare("SELECT id FROM opd WHERE id = :id");

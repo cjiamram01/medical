@@ -128,6 +128,26 @@ class DrugsController {
         Response::success(null, 'Drug deleted successfully');
     }
 
+    /** GET /drugs/search?q= */
+    public function search(): void {
+        $q = trim($_GET['q'] ?? '');
+
+        if ($q === '') {
+            Response::success([]);
+            return;
+        }
+
+        $stmt = $this->db->prepare("
+            SELECT drug_code, drug_name, unit, stock
+            FROM drugs_store
+            WHERE drug_code LIKE :q OR drug_name LIKE :q2
+            ORDER BY drug_name ASC
+            LIMIT 30
+        ");
+        $stmt->execute([':q' => "%$q%", ':q2' => "%$q%"]);
+        Response::success($stmt->fetchAll());
+    }
+
     private function getBody(): array {
         $body = json_decode(file_get_contents('php://input'), true) ?? [];
         if (json_last_error() !== JSON_ERROR_NONE) Response::error('Invalid JSON body');

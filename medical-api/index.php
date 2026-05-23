@@ -71,11 +71,16 @@ if ($uri === '/symtom-groups/search' && $method === 'GET') {
     exit();
 }
 
+if ($uri === '/drugs/search' && $method === 'GET') {
+    (new DrugsController())->search();
+    exit();
+}
+
 $routes = [
     '#^/users(/(\d+))?$#'         => ['UserController',         'index', 'show', 'update', 'destroy'],
     '#^/patients(/(\d+))?$#'      => ['PatientsController',     'index', 'show', 'update', 'destroy'],
     '#^/drugs(/(\d+))?$#'         => ['DrugsController',         'index', 'show', 'update', 'destroy'],
-    '#^/opd(/(\d+))?$#'           => ['OpdController',           'index', 'show', null,     'destroy'],
+    '#^/opd(/(\d+))?$#'           => ['OpdController',           'index', 'show', 'update', 'destroy'],
     '#^/suppliers(/(\d+))?$#'     => ['SuppliersController',     'index', 'show', 'update', 'destroy'],
     '#^/notifications(/(\d+))?$#'    => ['NotificationsController',    'index', 'show', null,     null      ],
     '#^/opd-drug-trans(/(\d+))?$#'   => ['OpdDrugTransController',     'index', 'show', 'update', 'destroy'],
