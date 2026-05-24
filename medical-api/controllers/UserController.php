@@ -51,7 +51,16 @@ class UserController {
     /** GET /users/{id} */
     public function show(int $id): void {
         $stmt = $this->db->prepare(
-            "SELECT id, user_name, staff_name, description, photo_profile, created_date
+            "SELECT 
+                id,
+                user_name,
+                staff_name,
+                description,
+                photo_profile,
+                role,
+                certificate_no,
+                department,
+                duty
              FROM users WHERE id = :id"
         );
         $stmt->execute([':id' => $id]);
@@ -74,8 +83,30 @@ class UserController {
         if ($check->fetch()) Response::error('Username already taken');
 
         $stmt = $this->db->prepare("
-            INSERT INTO users (user_name, staff_name, description, password, photo_profile, created_date, role)
-            VALUES (:user_name, :staff_name, :description, :password, :photo_profile, CURDATE(), :role)
+            INSERT INTO users (
+                    user_name, 
+                    staff_name,
+                    description,
+                    password,
+                    photo_profile,
+                    created_date,
+                    role,
+                    certificate_no,
+                    department,
+                    duty
+            )
+            VALUES (
+                :user_name, 
+                :staff_name,
+                :description, 
+                :password, 
+                :photo_profile, 
+                CURDATE(), 
+                :role, 
+                :certificate_no,
+                :department,
+                :duty
+              )
         ");
         $stmt->execute([
             ':user_name'     => $body['user_name'],
@@ -83,6 +114,9 @@ class UserController {
             ':description'   => $body['description']   ?? '',
             ':password'      => password_hash($body['password'], PASSWORD_BCRYPT),
             ':photo_profile' => $body['photo_profile'] ?? '',
+            ':certificate_no' => $body['certificate_no'] ?? '',
+            ':department' => $body['department'] ?? '',
+            ':duty' => $body['duty'] ?? '',
         ]);
 
         $this->show((int)$this->db->lastInsertId());
@@ -113,7 +147,10 @@ class UserController {
                 description   = COALESCE(:description,   description),
                 password      = COALESCE(:password,      password),
                 photo_profile = COALESCE(:photo_profile, photo_profile),
-                role          = COALESCE(:role,          role)
+                role          = COALESCE(:role,          role),
+                certificate_no = COALESCE(:certificate_no, certificate_no),
+                department    = COALESCE(:department,    department),
+                duty          = COALESCE(:duty,          duty)  
             WHERE id = :id
         ");
         $stmt->execute([
@@ -123,6 +160,9 @@ class UserController {
             ':password'      => $hashedPassword,
             ':photo_profile' => $body['photo_profile'] ?? null,
             ':role'          => $body['role']          ?? null,
+            ':certificate_no' => $body['certificate_no'] ?? null,
+            ':department' => $body['department'] ?? null,
+            ':duty' => $body['duty'] ?? null,
             ':id'            => $id,
         ]);
 

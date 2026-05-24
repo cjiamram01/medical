@@ -1,0 +1,194 @@
+<?php
+
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../config/response.php';
+
+class StockInController {
+    private PDO $db;
+
+    public function __construct() {
+        $database = new Database();
+        $this->db = $database->getConnection();
+    }
+
+    /** GET /stock-in */
+    public function index(): void {
+        $page   = max(1, (int)($_GET['page']  ?? 1));
+        $limit  = min(100, max(1, (int)($_GET['limit'] ?? 20)));
+        $offset = ($page - 1) * $limit;
+
+        $search   = $_GET['search']    ?? '';
+        $supplier = $_GET['supplier']  ?? '';
+        $dateFrom = $_GET['date_from'] ?? '';
+        $dateTo   = $_GET['date_to']   ?? '';
+
+        $where  = [];
+        $params = [];
+
+        if ($search !== '') {
+            $where[]          = "(drug_code LIKE :s OR lot_number LIKE :s2)";
+            $params[':s']     = "%$search%";
+            $params[':s2']    = "%$search%";
+        }
+        if ($supplier !== '') {
+            $where[]             = "supplier = :supplier";
+            $params[':supplier'] = $supplier;
+        }
+        if ($dateFrom !== '') {
+            $where[]              = "created_date >= :date_from";
+            $params[':date_from'] = $dateFrom;
+        }
+        if ($dateTo !== '') {
+            $where[]            = "created_date <= :date_to";
+            $params[':date_to'] = $dateTo . ' 23:59:59';
+        }
+
+        $whereClause = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+
+        $countStmt = $this->db->prepare("SELECT COUNT(*) FROM stock_in $whereClause");
+        $countStmt->execute($params);
+        $total = (int)$countStmt->fetchColumn();
+
+        $stmt = $this->db->prepare(
+            "SELECT id, drug_code, lot_number, qty, supplier, created_date
+             FROM stock_in $whereClause
+             ORDER BY created_date DESC
+             LIMIT :limit OFFSET :offset"
+        );
+        foreach ($params as $k => $v) $stmt->bindValue($k, $v);
+        $stmt->bindValue(':limit',  $limit,  PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+
+        Response::success([
+            'items'       => $stmt->fetchAll(),
+            'total'       => $total,
+            'page'        => $page,
+            'limit'       => $limit,
+            'total_pages' => (int)ceil($total / $limit),
+        ]);
+    }
+
+    /** GET /stock-in/{id} */
+    public function show(int $id): void {
+        $stmt = $this->db->prepare(
+            "SELECT id, drug_code, lot_number, qty, supplier, created_date FROM stock_in WHERE id = :id"
+        );
+        $stmt->execute([':id' => $id]);
+        $row = $stmt->fetch();
+
+        if (!$row) Response::notFound('Stock-in record not found');
+        Response::success($row);
+    }
+
+    /** POST /stock-in */
+    public function store(): void {
+        $body = $this->getBody();
+        if (empty($body['drug_code'])) Response::error("Field 'drug_code' is required");
+        if (!isset($body['qty']) || (int)$body['qty'] <= 0) Response::error("Field 'qty' must be a positive integer");
+
+        $lotNumber = $this->generateLotNumber();
+
+        $createdDate = $body['created_date'] ?? date('Y-m-d H:i:s');
+
+        $this->db->beginTransaction();
+        try {
+            $this->db->prepare(
+                "INSERT INTO stock_in (drug_code, lot_number, qty, supplier, created_date)
+                 VALUES (:drug_code, :lot_number, :qty, :supplier, :created_date)"
+            )->execute([
+                ':drug_code'    => $body['drug_code'],
+                ':lot_number'   => $lotNumber,
+                ':qty'          => (int)$body['qty'],
+                ':supplier'     => $body['supplier']     ?? null,
+                ':created_date' => $createdDate,
+            ]);
+
+            $insertId = (int)$this->db->lastInsertId();
+
+            $this->db->prepare(
+                "UPDATE drugs_store SET stock = stock + :qty, updated_date = NOW() WHERE drug_code = :drug_code"
+            )->execute([
+                ':qty'       => (int)$body['qty'],
+                ':drug_code' => $body['drug_code'],
+            ]);
+
+            $this->db->commit();
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            Response::error('Failed to create stock-in: ' . $e->getMessage(), 500);
+        }
+
+        $this->show($insertId);
+    }
+
+    /** PUT /stock-in/{id} */
+    public function update(int $id): void {
+        $body = $this->getBody();
+
+        $stmt = $this->db->prepare("SELECT id FROM stock_in WHERE id = :id");
+        $stmt->execute([':id' => $id]);
+        if (!$stmt->fetch()) Response::notFound('Stock-in record not found');
+
+        if (isset($body['qty']) && (int)$body['qty'] <= 0) {
+            Response::error("Field 'qty' must be a positive integer");
+        }
+
+        $this->db->prepare("
+            UPDATE stock_in SET
+                drug_code    = COALESCE(:drug_code,    drug_code),
+                lot_number   = COALESCE(:lot_number,   lot_number),
+                qty          = COALESCE(:qty,          qty),
+                supplier     = COALESCE(:supplier,     supplier),
+                created_date = COALESCE(:created_date, created_date)
+            WHERE id = :id
+        ")->execute([
+            ':drug_code'    => $body['drug_code']    ?? null,
+            ':lot_number'   => $body['lot_number']   ?? null,
+            ':qty'          => isset($body['qty']) ? (int)$body['qty'] : null,
+            ':supplier'     => $body['supplier']     ?? null,
+            ':created_date' => $body['created_date'] ?? null,
+            ':id'           => $id,
+        ]);
+
+        $this->show($id);
+    }
+
+    /** DELETE /stock-in/{id} */
+    public function destroy(int $id): void {
+        $stmt = $this->db->prepare("SELECT id FROM stock_in WHERE id = :id");
+        $stmt->execute([':id' => $id]);
+        if (!$stmt->fetch()) Response::notFound('Stock-in record not found');
+
+        $this->db->prepare("DELETE FROM stock_in WHERE id = :id")->execute([':id' => $id]);
+        Response::success(null, 'Stock-in record deleted successfully');
+    }
+
+    /** GET /stock-in/lots?drug_code= */
+    public function lotsByDrugCode(): void {
+        $drugCode = trim($_GET['drug_code'] ?? '');
+
+        if ($drugCode === '') {
+            Response::error("Parameter 'drug_code' is required");
+        }
+
+        $stmt = $this->db->prepare("
+            SELECT lot_number, qty, created_date
+            FROM stock_in
+            WHERE drug_code = :drug_code
+            ORDER BY created_date DESC LIMIT 100
+        ");
+        $stmt->execute([':drug_code' => $drugCode]);
+        Response::success($stmt->fetchAll());
+    }
+
+    private function generateLotNumber(): string {
+        return 'LOT-' . strtoupper(bin2hex(random_bytes(8)));
+    }
+
+    private function getBody(): array {
+        $body = json_decode(file_get_contents('php://input'), true) ?? [];
+        if (json_last_error() !== JSON_ERROR_NONE) Response::error('Invalid JSON body');
+        return $body;
+    }
+}

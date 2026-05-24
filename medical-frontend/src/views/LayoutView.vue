@@ -6,7 +6,10 @@
         <div class="sidebar-logo">
           <div class="logo-box">🏥</div>
           <transition name="fade">
-            <span v-if="!sidebarCollapsed" class="logo-text">MedSystem</span>
+            <span v-if="!sidebarCollapsed" class="logo-text">
+              <span class="logo-main">MEDICAL</span>
+              <span class="logo-sub">SERVICE</span>
+            </span>
           </transition>
         </div>
         <button class="collapse-btn" @click="sidebarCollapsed = !sidebarCollapsed">
@@ -15,18 +18,56 @@
       </div>
 
       <nav class="sidebar-nav">
-        <router-link
-          v-for="item in navItems"
-          :key="item.to"
-          :to="item.to"
-          class="nav-item"
-          :title="sidebarCollapsed ? item.label : ''"
-        >
-          <span class="nav-icon">{{ item.icon }}</span>
-          <transition name="fade">
-            <span v-if="!sidebarCollapsed" class="nav-label">{{ item.label }}</span>
-          </transition>
-        </router-link>
+        <template v-for="item in navItems" :key="'group' in item ? item.group : item.to">
+          <!-- Group -->
+          <template v-if="'group' in item">
+            <button
+              class="nav-item nav-group-btn"
+              @click="toggleGroup(item.group)"
+              :title="sidebarCollapsed ? item.labelTh : ''"
+            >
+              <span class="nav-icon">{{ item.icon }}</span>
+              <transition name="fade">
+                <span v-if="!sidebarCollapsed" class="nav-label">
+                  <span class="nav-label-th">{{ item.labelTh }}</span>
+                </span>
+              </transition>
+              <transition name="fade">
+                <span v-if="!sidebarCollapsed" class="nav-chevron">{{ expandedGroups.has(item.group) ? '▾' : '▸' }}</span>
+              </transition>
+            </button>
+            <div v-if="expandedGroups.has(item.group)" class="nav-children">
+              <router-link
+                v-for="child in item.children"
+                :key="child.to"
+                :to="child.to"
+                class="nav-item nav-child"
+                :title="sidebarCollapsed ? child.labelTh : ''"
+              >
+                <span class="nav-icon">{{ child.icon }}</span>
+                <transition name="fade">
+                  <span v-if="!sidebarCollapsed" class="nav-label">
+                    <span class="nav-label-th">{{ child.labelTh }}</span>
+                  </span>
+                </transition>
+              </router-link>
+            </div>
+          </template>
+          <!-- Flat item -->
+          <router-link
+            v-else
+            :to="item.to"
+            class="nav-item"
+            :title="sidebarCollapsed ? item.labelTh : ''"
+          >
+            <span class="nav-icon">{{ item.icon }}</span>
+            <transition name="fade">
+              <span v-if="!sidebarCollapsed" class="nav-label">
+                <span class="nav-label-th">{{ item.labelTh }}</span>
+              </span>
+            </transition>
+          </router-link>
+        </template>
       </nav>
 
       <div class="sidebar-footer">
@@ -77,20 +118,50 @@ const router = useRouter()
 const route  = useRoute()
 const auth   = useAuthStore()
 
-const sidebarCollapsed = ref(false)
+type NavLeaf  = { to: string; icon: string; label: string; labelTh: string }
+type NavGroup = { group: string; icon: string; label: string; labelTh: string; children: NavLeaf[] }
+type NavEntry = NavLeaf | NavGroup
 
-const navItems = [
-  { to: '/',             icon: '📊', label: 'Dashboard' },
-  { to: '/patients',     icon: '👥', label: 'Patients' },
-  { to: '/drugs',        icon: '💊', label: 'Drugs' },
-  { to: '/opd',          icon: '🏨', label: 'OPD Visits' },
-  { to: '/suppliers',    icon: '🚚', label: 'Suppliers' },
-  { to: '/notifications',icon: '📦', label: 'Stock In' },
+const sidebarCollapsed = ref(false)
+const expandedGroups   = ref<Set<string>>(new Set(['medical']))
+
+const navItems: NavEntry[] = [
+  { to: '/', icon: '📊', label: 'Dashboard', labelTh: 'แดชบอร์ด' },
+  {
+    group: 'medical', icon: '🏥', label: 'Medical Service', labelTh: 'รักษา/บริการ',
+    children: [
+      { to: '/patients',      icon: '👥', label: 'Patients',     labelTh: 'ผู้ป่วย' },
+      { to: '/opd',           icon: '🏨', label: 'OPD Visits',   labelTh: 'บันทึก OPD' },
+      { to: '/stock-in',      icon: '📥', label: 'Stock In',     labelTh: 'รับยาเข้าคลัง' },
+      { to: '/notifications', icon: '📦', label: 'Adjust Stock', labelTh: 'ปรับปรุงสต็อก' },
+    ],
+  },
+  {
+    group: 'admin', icon: '⚙️', label: 'Administration', labelTh: 'ผู้ดูแลระบบ',
+    children: [
+      { to: '/users', icon: '👤', label: 'Users', labelTh: 'ผู้ใช้งาน' },
+      { to: '/drugs',         icon: '💊', label: 'Drugs',        labelTh: 'คลังยา' },
+      { to: '/suppliers',     icon: '🚚', label: 'Suppliers',    labelTh: 'ผู้จัดจำหน่าย' },
+      { to: '/departments',   icon: '🏢', label: 'Departments',  labelTh: 'แผนก' },
+    ],
+  },
 ]
 
+function toggleGroup(group: string) {
+  if (expandedGroups.value.has(group)) expandedGroups.value.delete(group)
+  else expandedGroups.value.add(group)
+  expandedGroups.value = new Set(expandedGroups.value)
+}
+
 const currentPageTitle = computed(() => {
-  const item = navItems.find(n => n.to === route.path)
-  return item?.label ?? 'Dashboard'
+  for (const item of navItems) {
+    if ('to' in item && item.to === route.path) return item.label
+    if ('children' in item) {
+      const child = item.children.find(c => c.to === route.path)
+      if (child) return child.label
+    }
+  }
+  return 'Dashboard'
 })
 
 const today = computed(() =>
@@ -146,10 +217,22 @@ function handleLogout() {
 }
 
 .logo-text {
-  font-size: 1.1rem;
-  font-weight: 800;
-  color: #fff;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
   white-space: nowrap;
+}
+.logo-main {
+  font-size: .95rem;
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: .08em;
+}
+.logo-sub {
+  font-size: .7rem;
+  font-weight: 500;
+  color: rgba(255,255,255,.6);
+  letter-spacing: .18em;
 }
 
 .collapse-btn {
@@ -204,7 +287,18 @@ function handleLogout() {
 }
 
 .nav-icon { font-size: 1.1rem; flex-shrink: 0; width: 22px; text-align: center; }
-.nav-label { white-space: nowrap; }
+.nav-label { white-space: nowrap; display: flex; flex-direction: column; gap: 1px; flex: 1; }
+.nav-label-en { font-size: .8rem; font-weight: 600; line-height: 1.2; }
+.nav-label-th { font-size: .7rem; font-weight: 400; opacity: .75; line-height: 1.2; }
+
+.nav-group-btn {
+  width: 100%; background: none; border: none; cursor: pointer; text-align: left;
+}
+.nav-group-btn .nav-label-th { font-size: .82rem; font-weight: 700; opacity: 1; color: #fff; }
+.nav-chevron { font-size: .65rem; color: rgba(255,255,255,.5); flex-shrink: 0; }
+.nav-children { display: flex; flex-direction: column; gap: 2px; padding-left: 10px; }
+.nav-child { padding: 9px 10px; font-size: .85rem; }
+.nav-child.router-link-active { box-shadow: inset 3px 0 0 #60a5fa; }
 
 /* ── Sidebar footer ──────────────────────────────────────────────────────────── */
 .sidebar-footer {

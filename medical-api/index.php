@@ -29,6 +29,9 @@ require_once __DIR__ . '/controllers/OpdDrugTransController.php';
 require_once __DIR__ . '/controllers/ReasonController.php';
 require_once __DIR__ . '/controllers/ShiftTypeController.php';
 require_once __DIR__ . '/controllers/SymtomGroupController.php';
+require_once __DIR__ . '/controllers/CaseAdjustController.php';
+require_once __DIR__ . '/controllers/StockInController.php';
+require_once __DIR__ . '/controllers/DepartmentController.php';
 
 
 // ── Parse request ─────────────────────────────────────────────────────────────
@@ -71,8 +74,28 @@ if ($uri === '/symtom-groups/search' && $method === 'GET') {
     exit();
 }
 
+if ($uri === '/case-adjusts/search' && $method === 'GET') {
+    (new CaseAdjustController())->search();
+    exit();
+}
+
+if ($uri === '/suppliers/search' && $method === 'GET') {
+    (new SuppliersController())->search();
+    exit();
+}
+
+if ($uri === '/stock-in/lots' && $method === 'GET') {
+    (new StockInController())->lotsByDrugCode();
+    exit();
+}
+
 if ($uri === '/drugs/search' && $method === 'GET') {
     (new DrugsController())->search();
+    exit();
+}
+
+if ($uri === '/departments/search' && $method === 'GET') {
+    (new DepartmentController())->search();
     exit();
 }
 
@@ -87,6 +110,9 @@ $routes = [
     '#^/reasons(/(\d+))?$#'           => ['ReasonController',           'index', 'show', 'update', 'destroy'],
     '#^/shift-types(/(\d+))?$#'      => ['ShiftTypeController',        'index', 'show', 'update', 'destroy'],
     '#^/symtom-groups(/(\d+))?$#'   => ['SymtomGroupController',      'index', 'show', 'update', 'destroy'],
+    '#^/case-adjusts(/(\d+))?$#'   => ['CaseAdjustController',        'index', 'show', 'update', 'destroy'],
+    '#^/stock-in(/(\d+))?$#'       => ['StockInController',            'index', 'show', 'update', 'destroy'],
+    '#^/departments(/(\d+))?$#'    => ['DepartmentController',         'index', 'show', 'update', 'destroy'],
 ];
 
 foreach ($routes as $pattern => [$class, $listAction, $showAction, $updateAction, $deleteAction]) {

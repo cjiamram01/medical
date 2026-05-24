@@ -2,8 +2,14 @@
   <div>
     <div class="page-header">
       <div>
-        <h1 class="page-title">Patients</h1>
-        <p class="page-subtitle">Manage patient records</p>
+        <h1 class="page-title">
+          <span class="label-en">Patients/ผู้ป่วย</span>
+          <!-- <span class="label-th">ผู้ป่วย</span> -->
+        </h1>
+        <p class="page-subtitle">
+          <!-- <span class="label-en">Manage patient records</span> -->
+          <span class="label-th">จัดการข้อมูลผู้ป่วย</span>
+        </p>
       </div>
       <button class="btn btn-primary" @click="openCreate">➕ Add Patient</button>
     </div>
@@ -12,7 +18,7 @@
     <div class="search-bar">
       <div class="search-input-wrap">
         <span class="search-icon">🔍</span>
-        <input v-model="search" class="form-control" placeholder="Search by name or code..." @input="debouncedLoad" />
+        <input v-model="search" class="form-control" placeholder="Search by name or code... / ค้นหาชื่อหรือรหัส..." @input="debouncedLoad" />
       </div>
     </div>
 
@@ -22,20 +28,25 @@
         <table>
           <thead>
             <tr>
-              <th>Code</th><th>Name</th><th>Gender</th><th>Department</th><th>Position</th><th>Actions</th>
+              <th><span class="label-th">รหัส</span></th>
+              <th><span class="label-th">ชื่อ-นามสกุล</span></th>
+              <th><span class="label-th">เพศ</span></th>
+              <th><span class="label-th">แผนก</span></th>
+              <th><span class="label-th">ตำแหน่ง</span></th>
+              <th><span class="label-th">จัดการ</span></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-if="loading"><td colspan="6" class="empty-state"><p>Loading...</p></td></tr>
+            <tr v-if="loading"><td colspan="6" class="empty-state"><p><span class="label-en">Loading...</span><span class="label-th">กำลังโหลด...</span></p></td></tr>
             <tr v-else-if="items.length === 0">
               <td colspan="6">
-                <div class="empty-state"><div class="empty-icon">👥</div><p>No patients found</p></div>
+                <div class="empty-state"><div class="empty-icon">👥</div><p><span class="label-en">No patients found</span><span class="label-th">ไม่พบข้อมูลผู้ป่วย</span></p></div>
               </td>
             </tr>
             <tr v-for="p in items" :key="p.id">
               <td><code class="mono-tag">{{ p.code }}</code></td>
               <td><strong>{{ p.first_name }} {{ p.last_name }}</strong></td>
-              <td><span class="badge" :class="p.gender === 'M' ? 'badge-blue' : 'badge-red'">{{ p.gender === 'M' ? '♂ Male' : '♀ Female' }}</span></td>
+              <td><span class="badge" :class="p.gender === 'M' ? 'badge-blue' : 'badge-red'">{{ p.gender === 'M' ? '♂ Male / ชาย' : '♀ Female / หญิง' }}</span></td>
               <td>{{ p.department || '—' }}</td>
               <td>{{ p.position   || '—' }}</td>
               <td>
@@ -51,7 +62,7 @@
 
       <!-- Pagination -->
       <div class="table-footer" v-if="totalPages > 1">
-        <span class="total-label">{{ total }} patients</span>
+        <span class="total-label">{{ total }} <span class="label-en">patients</span><span class="label-th">ราย</span></span>
         <div class="pagination">
           <button class="page-btn" :disabled="page <= 1" @click="changePage(page - 1)">‹</button>
           <button
@@ -68,55 +79,62 @@
     <div v-if="showModal" class="modal-overlay" @click.self="closeModal">
       <div class="modal">
         <div class="modal-header">
-          <h3 class="modal-title">{{ editingId ? '✏️ Edit Patient' : '➕ New Patient' }}</h3>
+          <h3 class="modal-title">
+            {{ editingId ? '✏️' : '➕' }}
+            <span class="label-en">{{ editingId ? 'Edit Patient' : 'New Patient' }}</span>
+            <span class="label-th">{{ editingId ? 'แก้ไขผู้ป่วย' : 'เพิ่มผู้ป่วยใหม่' }}</span>
+          </h3>
           <button class="btn btn-secondary btn-sm btn-icon" @click="closeModal">✕</button>
         </div>
         <div class="modal-body">
           <div class="grid-2">
             <div class="form-group">
-              <label class="form-label">First Name *</label>
-              <input v-model="form.first_name" class="form-control" placeholder="First name" />
+              <label class="form-label"><span class="label-en">First Name *</span><span class="label-th">ชื่อ *</span></label>
+              <input v-model="form.first_name" class="form-control" placeholder="First name / ชื่อ" />
             </div>
             <div class="form-group">
-              <label class="form-label">Last Name *</label>
-              <input v-model="form.last_name" class="form-control" placeholder="Last name" />
+              <label class="form-label"><span class="label-en">Last Name *</span><span class="label-th">นามสกุล *</span></label>
+              <input v-model="form.last_name" class="form-control" placeholder="Last name / นามสกุล" />
             </div>
           </div>
           <div class="grid-2">
             <div class="form-group">
-              <label class="form-label">Gender *</label>
+              <label class="form-label"><span class="label-en">Gender *</span><span class="label-th">เพศ *</span></label>
               <select v-model="form.gender" class="form-control">
-                <option value="">Select gender</option>
-                <option value="M">Male</option>
-                <option value="F">Female</option>
+                <option value="">Select gender / เลือกเพศ</option>
+                <option value="M">Male / ชาย</option>
+                <option value="F">Female / หญิง</option>
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label">Birth Date</label>
+              <label class="form-label"><span class="label-en">Birth Date</span><span class="label-th">วันเกิด</span></label>
               <input v-model="form.birth_date" type="date" class="form-control" />
             </div>
           </div>
           <div class="grid-2">
             <div class="form-group">
-              <label class="form-label">Department</label>
-              <input v-model="form.department" class="form-control" placeholder="Department" />
+              <label class="form-label"><span class="label-en">Department</span><span class="label-th">แผนก</span></label>
+              <input v-model="form.department" class="form-control" placeholder="Department / แผนก" />
             </div>
             <div class="form-group">
-              <label class="form-label">Position</label>
-              <input v-model="form.position" class="form-control" placeholder="Position" />
+              <label class="form-label"><span class="label-en">Position</span><span class="label-th">ตำแหน่ง</span></label>
+              <input v-model="form.position" class="form-control" placeholder="Position / ตำแหน่ง" />
             </div>
           </div>
           <div class="form-group">
-            <label class="form-label">Customer Code</label>
-            <input v-model="form.customer_code" class="form-control" placeholder="Customer code" />
+            <label class="form-label"><span class="label-en">Customer Code</span><span class="label-th">รหัสลูกค้า</span></label>
+            <input v-model="form.customer_code" class="form-control" placeholder="Customer code / รหัสลูกค้า" />
           </div>
           <div v-if="formError" class="alert alert-error">{{ formError }}</div>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-secondary" @click="closeModal">Cancel</button>
+          <button class="btn btn-secondary" @click="closeModal">
+            <span class="label-en">Cancel</span><span class="label-th">ยกเลิก</span>
+          </button>
           <button class="btn btn-primary" @click="savePatient" :disabled="saving">
             <span v-if="saving" class="spinner"></span>
-            {{ saving ? 'Saving...' : 'Save' }}
+            <span v-if="saving"><span class="label-en">Saving...</span><span class="label-th">กำลังบันทึก...</span></span>
+            <span v-else><span class="label-th" style="color:white">บันทึก</span></span>
           </button>
         </div>
       </div>
@@ -126,17 +144,22 @@
     <div v-if="deleteTarget" class="modal-overlay" @click.self="deleteTarget = null">
       <div class="modal" style="max-width:400px">
         <div class="modal-header">
-          <h3 class="modal-title">🗑️ Delete Patient</h3>
+          <h3 class="modal-title">🗑️ <span class="label-en">Delete Patient</span><span class="label-th">ลบข้อมูลผู้ป่วย</span></h3>
           <button class="btn btn-secondary btn-sm btn-icon" @click="deleteTarget = null">✕</button>
         </div>
         <div class="modal-body">
-          <p>Delete <strong>{{ deleteTarget.first_name }} {{ deleteTarget.last_name }}</strong>? This cannot be undone.</p>
+          <p>
+            <span class="label-en">Delete <strong>{{ deleteTarget.first_name }} {{ deleteTarget.last_name }}</strong>? This cannot be undone.</span>
+            <span class="label-th">ลบข้อมูล <strong>{{ deleteTarget.first_name }} {{ deleteTarget.last_name }}</strong>? การกระทำนี้ไม่สามารถเลิกทำได้</span>
+          </p>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-secondary" @click="deleteTarget = null">Cancel</button>
+          <button class="btn btn-secondary" @click="deleteTarget = null">
+            <span class="label-en">Cancel</span><span class="label-th">ยกเลิก</span>
+          </button>
           <button class="btn btn-danger" @click="doDelete" :disabled="saving">
             <span v-if="saving" class="spinner"></span>
-            Delete
+            <span class="label-en">Delete</span><span class="label-th">ลบ</span>
           </button>
         </div>
       </div>
@@ -246,4 +269,6 @@ onMounted(load)
 .action-btns { display: flex; gap: 6px; }
 .table-footer { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-top: 1px solid var(--border); }
 .total-label { font-size: .8rem; color: var(--text-muted); }
+.label-en { font-weight: 600; color: var(--text-primary); font-size: .82rem; display: block; }
+.label-th { font-size: .75rem; font-weight: 700; color: var(--text-primary); display: block; }
 </style>

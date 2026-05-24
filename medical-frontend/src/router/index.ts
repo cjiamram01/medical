@@ -22,7 +22,10 @@ const router = createRouter({
         { path: 'opd/new',      name: 'OpdNew',    component: () => import('@/views/OpdDataView.vue') },
         { path: 'opd/:id/edit', name: 'OpdEdit',   component: () => import('@/views/OpdDataView.vue') },
         { path: 'suppliers', name: 'Suppliers',     component: () => import('@/views/SuppliersView.vue') },
-        { path: 'notifications', name: 'Notifications', component: () => import('@/views/NotificationsView.vue') }
+        { path: 'notifications', name: 'Notifications', component: () => import('@/views/NotificationsView.vue') },
+        { path: 'stock-in',      name: 'StockIn',       component: () => import('@/views/StockInView.vue') },
+        { path: 'users',         name: 'Users',         component: () => import('@/views/AdminCreateView.vue') },
+        { path: 'departments',   name: 'Departments',   component: () => import('@/views/DepartmentController.vue') }
       ]
     },
     { path: '/:pathMatch(.*)*', redirect: '/' }

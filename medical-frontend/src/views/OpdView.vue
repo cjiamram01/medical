@@ -21,7 +21,18 @@
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>#</th><th>Patient</th><th>Date</th><th>Time</th><th>Shift</th><th>BP</th><th>Temp</th><th>Pulse</th><th>Transfer</th><th>Actions</th></tr>
+            <tr>
+              <th><span class="label-th">#</span></th>
+              <th><span class="label-th">ผู้ป่วย</span></th>
+              <th><span class="label-th">วันที่</span></th>
+              <th><span class="label-th">เวลา</span></th>
+              <th><span class="label-th">กะ</span></th>
+              <th><span class="label-th">ความดัน</span></th>
+              <th><span class="label-th">อุณหภูมิ</span></th>
+              <th><span class="label-th">ชีพจร</span></th>
+              <th><span class="label-th">ส่งตัว</span></th>
+              <th><span class="label-th">จัดการ</span></th>
+            </tr>
           </thead>
           <tbody>
             <tr v-if="loading"><td colspan="10" class="empty-state"><p>Loading...</p></td></tr>
@@ -318,4 +329,5 @@ onMounted(() => { load(); loadReasons() })
 .detail-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
 
 .drug-table-wrap { border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); }
+.label-th { font-size: .75rem; font-weight: 700; color: var(--text-primary); display: block; }
 </style>

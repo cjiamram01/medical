@@ -35,19 +35,40 @@ class NotificationsController {
         $drug = $stockStmt->fetch();
         if (!$drug) Response::notFound('Drug not found with given drug_code');
 
-        $newStock = $drug['stock'] + (int)$body['qty'];
+        $newStock = $drug['stock'] - (int)$body['qty'];
+        if ($newStock < 0) Response::error('Insufficient stock: available ' . $drug['stock']);
 
         $this->db->beginTransaction();
         try {
             $stmt = $this->db->prepare("
-                INSERT INTO notifications (drug_code, lot_number, qty, stock, created_date, updated_date)
-                VALUES (:drug_code, :lot_number, :qty, :stock, NOW(), NOW())
+                INSERT INTO notifications (
+                            drug_code, 
+                            lot_number,
+                            qty,
+                            stock,
+                            reason,
+                            description,
+                            created_date,
+                            updated_date
+                )
+                VALUES (
+                            :drug_code,
+                            :lot_number,
+                            :qty,
+                            :stock,
+                            :reason,
+                            :description, 
+                            NOW(), 
+                            NOW()
+                    )
             ");
             $stmt->execute([
                 ':drug_code'  => $body['drug_code'],
                 ':lot_number' => $body['lot_number'],
                 ':qty'        => (int)$body['qty'],
                 ':stock'      => $newStock,
+                ':reason'     => $body['reason'] ?? null,
+                ':description' => $body['description'] ?? null,
             ]);
 
             // Update drug stock

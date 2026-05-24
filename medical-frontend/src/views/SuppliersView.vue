@@ -19,7 +19,14 @@
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Code</th><th>Name</th><th>Province</th><th>Tel</th><th>Email</th><th>Actions</th></tr>
+            <tr>
+              <th><span class="label-th">รหัส</span></th>
+              <th><span class="label-th">ชื่อบริษัท</span></th>
+              <th><span class="label-th">จังหวัด</span></th>
+              <th><span class="label-th">โทรศัพท์</span></th>
+              <th><span class="label-th">อีเมล</span></th>
+              <th><span class="label-th">จัดการ</span></th>
+            </tr>
           </thead>
           <tbody>
             <tr v-if="loading"><td colspan="6" class="empty-state"><p>Loading...</p></td></tr>
@@ -158,4 +165,5 @@ onMounted(load)
 .action-btns{display:flex;gap:6px}
 .table-footer{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-top:1px solid var(--border)}
 .total-label{font-size:.8rem;color:var(--text-muted)}
+.label-th { font-size: .75rem; font-weight: 700; color: var(--text-primary); display: block; }
 </style>

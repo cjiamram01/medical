@@ -2,20 +2,25 @@
   <div>
     <div class="page-header">
       <div>
-        <h1 class="page-title">Drugs Inventory</h1>
-        <p class="page-subtitle">Manage drug stock and information</p>
+        <h1 class="page-title">
+          <span class="label-en">Drugs Inventory</span>
+          <span class="label-th">คลังยา</span>
+        </h1>
+        <p class="page-subtitle">
+          <span class="label-th">จัดการข้อมูลยาและสต็อก</span>
+        </p>
       </div>
-      <button class="btn btn-primary" @click="openCreate">➕ Add Drug</button>
+      <button class="btn btn-primary" @click="openCreate">➕ <span class="label-en"  style="color: white;" >Add Drug</span></button>
     </div>
 
     <div class="search-bar">
       <div class="search-input-wrap">
         <span class="search-icon">🔍</span>
-        <input v-model="search" class="form-control" placeholder="Search drugs..." @input="debouncedLoad" />
+        <input v-model="search" class="form-control" placeholder="Search drugs... / ค้นหายา..." @input="debouncedLoad" />
       </div>
       <label class="low-stock-toggle">
         <input type="checkbox" v-model="lowStock" @change="() => { page = 1; load() }" />
-        ⚠️ Low stock only
+        ⚠️ <span class="label-en">Low stock only</span><span class="label-th">สต็อกต่ำเท่านั้น</span>
       </label>
     </div>
 
@@ -23,12 +28,21 @@
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Code</th><th>Name</th><th>Type</th><th>Unit</th><th>Stock</th><th>Min Stock</th><th>Status</th><th>Actions</th></tr>
+            <tr>
+              <th><span class="label-th">รหัส</span></th>
+              <th><span class="label-th">ชื่อยา</span></th>
+              <th><span class="label-th">ประเภท</span></th>
+              <th><span class="label-th">หน่วย</span></th>
+              <th><span class="label-th">สต็อก</span></th>
+              <th><span class="label-th">สต็อกขั้นต่ำ</span></th>
+              <th><span class="label-th">สถานะ</span></th>
+              <th><span class="label-th">จัดการ</span></th>
+            </tr>
           </thead>
           <tbody>
-            <tr v-if="loading"><td colspan="8" class="empty-state"><p>Loading...</p></td></tr>
+            <tr v-if="loading"><td colspan="8" class="empty-state"><p><span class="label-en">Loading...</span><span class="label-th">กำลังโหลด...</span></p></td></tr>
             <tr v-else-if="items.length === 0">
-              <td colspan="8"><div class="empty-state"><div class="empty-icon">💊</div><p>No drugs found</p></div></td>
+              <td colspan="8"><div class="empty-state"><div class="empty-icon">💊</div><p><span class="label-en">No drugs found</span><span class="label-th">ไม่พบข้อมูลยา</span></p></div></td>
             </tr>
             <tr v-for="d in items" :key="d.id">
               <td><code class="mono-tag">{{ d.drug_code }}</code></td>
@@ -53,7 +67,7 @@
         </table>
       </div>
       <div class="table-footer" v-if="totalPages > 1">
-        <span class="total-label">{{ total }} drugs</span>
+        <span class="total-label">{{ total }} <span class="label-en">drugs</span><span class="label-th">รายการ</span></span>
         <div class="pagination">
           <button class="page-btn" :disabled="page <= 1" @click="changePage(page - 1)">‹</button>
           <button v-for="p in pageNumbers" :key="p" class="page-btn" :class="{ active: p === page }" @click="changePage(p)">{{ p }}</button>
@@ -66,44 +80,52 @@
     <div v-if="showModal" class="modal-overlay" @click.self="closeModal">
       <div class="modal">
         <div class="modal-header">
-          <h3 class="modal-title">{{ editingId ? '✏️ Edit Drug' : '➕ New Drug' }}</h3>
+          <h3 class="modal-title">
+            {{ editingId ? '✏️' : '➕' }}
+            <span class="label-en">{{ editingId ? 'Edit Drug' : 'New Drug' }}</span>
+            <span class="label-th">{{ editingId ? 'แก้ไขยา' : 'เพิ่มยาใหม่' }}</span>
+          </h3>
           <button class="btn btn-secondary btn-sm btn-icon" @click="closeModal">✕</button>
         </div>
         <div class="modal-body">
           <div class="form-group">
-            <label class="form-label">Drug Name *</label>
-            <input v-model="form.drug_name" class="form-control" placeholder="Drug name" />
+            <label class="form-label"><span class="label-en">Drug Name *</span><span class="label-th">ชื่อยา *</span></label>
+            <input v-model="form.drug_name" class="form-control" placeholder="Drug name / ชื่อยา" />
           </div>
           <div class="grid-2">
             <div class="form-group">
-              <label class="form-label">Type *</label>
-              <input v-model="form.drug_type" class="form-control" placeholder="e.g. tablet" />
+              <label class="form-label"><span class="label-en">Type *</span><span class="label-th">ประเภท *</span></label>
+              <input v-model="form.drug_type" class="form-control" placeholder="e.g. tablet / เช่น เม็ด" />
             </div>
             <div class="form-group">
-              <label class="form-label">Unit *</label>
-              <input v-model="form.unit" class="form-control" placeholder="e.g. box" />
+              <label class="form-label"><span class="label-en">Unit *</span><span class="label-th">หน่วย *</span></label>
+              <input v-model="form.unit" class="form-control" placeholder="e.g. box / เช่น กล่อง" />
             </div>
           </div>
           <div class="grid-2">
             <div class="form-group">
-              <label class="form-label">Stock</label>
+              <label class="form-label"><span class="label-en">Stock</span><span class="label-th">สต็อก</span></label>
               <input v-model.number="form.stock" type="number" min="0" class="form-control" />
             </div>
             <div class="form-group">
-              <label class="form-label">Min Stock</label>
+              <label class="form-label"><span class="label-en">Min Stock</span><span class="label-th">สต็อกขั้นต่ำ</span></label>
               <input v-model.number="form.min_stock" type="number" min="0" class="form-control" />
             </div>
           </div>
           <div class="form-group">
-            <label class="form-label">Barcode</label>
-            <input v-model="form.bar_code" class="form-control" placeholder="Barcode" />
+            <label class="form-label"><span class="label-en">Barcode</span><span class="label-th">บาร์โค้ด</span></label>
+            <input v-model="form.bar_code" class="form-control" placeholder="Barcode / บาร์โค้ด" />
           </div>
           <div v-if="formError" class="alert alert-error">{{ formError }}</div>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-secondary" @click="closeModal">Cancel</button>
+          <button class="btn btn-secondary" @click="closeModal">
+            <span class="label-en">Cancel</span><span class="label-th">ยกเลิก</span>
+          </button>
           <button class="btn btn-primary" @click="saveDrug" :disabled="saving">
-            <span v-if="saving" class="spinner"></span>{{ saving ? 'Saving...' : 'Save' }}
+            <span v-if="saving" class="spinner"></span>
+            <span v-if="saving"><span class="label-en">Saving...</span><span class="label-th">กำลังบันทึก...</span></span>
+            <span v-else><span class="label-th" style="color:white">บันทึก</span></span>
           </button>
         </div>
       </div>
@@ -113,15 +135,22 @@
     <div v-if="deleteTarget" class="modal-overlay" @click.self="deleteTarget = null">
       <div class="modal" style="max-width:400px">
         <div class="modal-header">
-          <h3 class="modal-title">🗑️ Delete Drug</h3>
+          <h3 class="modal-title">🗑️ <span class="label-en">Delete Drug</span><span class="label-th">ลบข้อมูลยา</span></h3>
           <button class="btn btn-secondary btn-sm btn-icon" @click="deleteTarget = null">✕</button>
         </div>
         <div class="modal-body">
-          <p>Delete <strong>{{ deleteTarget.drug_name }}</strong>? This cannot be undone.</p>
+          <p>
+            <span class="label-en">Delete <strong>{{ deleteTarget.drug_name }}</strong>? This cannot be undone.</span>
+            <span class="label-th">ลบข้อมูล <strong>{{ deleteTarget.drug_name }}</strong>? การกระทำนี้ไม่สามารถเลิกทำได้</span>
+          </p>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-secondary" @click="deleteTarget = null">Cancel</button>
-          <button class="btn btn-danger" @click="doDelete" :disabled="saving">Delete</button>
+          <button class="btn btn-secondary" @click="deleteTarget = null">
+            <span class="label-en">Cancel</span><span class="label-th">ยกเลิก</span>
+          </button>
+          <button class="btn btn-danger" @click="doDelete" :disabled="saving">
+            <span class="label-en">Delete</span><span class="label-th">ลบ</span>
+          </button>
         </div>
       </div>
     </div>
@@ -216,4 +245,6 @@ onMounted(load)
 .table-footer { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-top: 1px solid var(--border); }
 .total-label { font-size: .8rem; color: var(--text-muted); }
 .low-stock-toggle { display: flex; align-items: center; gap: 6px; font-size: .875rem; font-weight: 600; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
+.label-en { font-weight: 600; color: var(--text-primary); font-size: .82rem; display: block; }
+.label-th { font-size: .75rem; font-weight: 700; color: var(--text-primary); display: block; }
 </style>

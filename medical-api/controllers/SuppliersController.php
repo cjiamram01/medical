@@ -114,6 +114,26 @@ class SuppliersController {
         Response::success(null, 'Supplier deleted');
     }
 
+    /** GET /suppliers/search?q= */
+    public function search(): void {
+        $q = trim($_GET['q'] ?? '');
+
+        if ($q === '') {
+            Response::success([]);
+            return;
+        }
+
+        $stmt = $this->db->prepare("
+            SELECT id, code, supplier_name, province, tel_no
+            FROM suppliers
+            WHERE code LIKE :q OR supplier_name LIKE :q2
+            ORDER BY supplier_name ASC
+            LIMIT 30
+        ");
+        $stmt->execute([':q' => "%$q%", ':q2' => "%$q%"]);
+        Response::success($stmt->fetchAll());
+    }
+
     private function getBody(): array {
         $body = json_decode(file_get_contents('php://input'), true) ?? [];
         if (json_last_error() !== JSON_ERROR_NONE) Response::error('Invalid JSON body');

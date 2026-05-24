@@ -154,6 +154,8 @@ export interface Notification {
   lot_number: string
   qty: number
   stock: number
+  reason:string
+  description:string
   created_date: string
   updated_date: string
   unit?: string
@@ -162,5 +164,63 @@ export interface Notification {
 export interface NotificationInput {
   drug_code: string
   lot_number: string
+  qty: number,
+  reason:string,
+  description:string
+}
+
+// ── User ──────────────────────────────────────────────────────────────────────
+export interface User {
+  id: number
+  user_name: string
+  staff_name: string
+  description: string | null
+  photo_profile: string | null
+  role: 'admin' | 'staff'
+  certificate_no: string | null
+  department: string | null
+  duty: string | null
+  created_date: string
+}
+
+export interface UserInput {
+  user_name: string
+  staff_name: string
+  password: string
+  description?: string
+  photo_profile?: string
+  role: 'admin' | 'staff'
+  certificate_no?: string
+  department?: string
+  duty?: string
+}
+
+// ── Department ────────────────────────────────────────────────────────────────
+export interface Department {
+  id: number
+  code: string
+  department_name: string
+}
+
+export interface DepartmentInput {
+  code: string
+  department_name: string
+}
+
+// ── StockIn ───────────────────────────────────────────────────────────────────
+export interface StockIn {
+  id: number
+  drug_code: string
+  lot_number: string
   qty: number
+  supplier: string | null
+  created_date: string
+}
+
+export interface StockInInput {
+  drug_code: string
+  lot_number: string
+  qty: number
+  supplier?: string
+  created_date?: string
 }
