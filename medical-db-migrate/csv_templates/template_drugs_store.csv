@@ -1,0 +1,3 @@
+﻿drug_code,drug_name,drug_type,unit,min_stock,stock,bar_code,expire_day
+DRG001,Amoxicillin 500mg,TAB,Box,10,50,8850001234567,365
+DRG002,Paracetamol 500mg,TAB,Strip,20,100,8850009876543,730
