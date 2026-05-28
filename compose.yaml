@@ -1,4 +1,4 @@
-version: '3.8'
+#version: '3.8'
 
 services:
 
@@ -29,7 +29,7 @@ services:
       MYSQL_DATABASE: db_medical
     volumes:
       - db_data:/var/lib/mysql
-      - ./medical.sql:/docker-entrypoint-initdb.d/medical.sql
+      - ./medical-api/medical.sql:/docker-entrypoint-initdb.d/medical.sql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-psecret"]
       interval: 10s
@@ -49,6 +49,37 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./medical-frontend
+      dockerfile: Dockerfile
+    container_name: medical_frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: ./medical-db-migrate
+      dockerfile: Dockerfile
+    container_name: medical_migrate
+    ports:
+      - "8050:8050"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: secret
+      DB_NAME: db_medical
+      APP_HOST: 0.0.0.0
+      APP_PORT: 8050
     restart: unless-stopped
 
 volumes:

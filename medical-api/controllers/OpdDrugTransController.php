@@ -72,6 +72,45 @@ class OpdDrugTransController {
         Response::success($row);
     }
 
+    private function decreaseLotStock(string $drugCode, int $quantity): void {
+      
+
+        $sql="SELECT lot_number,qty FROM stock_in WHERE drug_code=:drug_code AND qty>0 ORDER BY created_date ASC";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':drug_code' => $drugCode]);
+        foreach ($stmt->fetchAll() as $lot) {
+            if ($quantity <= 0) break;
+            $deduct = min($quantity, (int)$lot['qty']);
+            $this->db->prepare("
+                UPDATE stock_in SET qty = qty - :deduct, updated_date = NOW()
+                WHERE lot_number = :lot_number
+            ")->execute([
+                ':deduct'     => $deduct,
+                ':lot_number' => $lot['lot_number'],
+            ]);
+            $quantity -= $deduct;
+        }
+    }
+
+    private function restoreLotStock(string $drugCode, int $quantity): void {
+        $sql="SELECT lot_number,qty FROM stock_in WHERE drug_code=:drug_code ORDER BY created_date ASC";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':drug_code' => $drugCode]);
+        foreach ($stmt->fetchAll() as $lot) {
+            if ($quantity <= 0) break;
+            $restore = min($quantity, (int)$lot['qty']);
+            $this->db->prepare("
+                UPDATE stock_in SET qty = qty + :restore, updated_date = NOW()
+                WHERE lot_number = :lot_number
+            ")->execute([
+                ':restore'    => $restore,
+                ':lot_number' => $lot['lot_number'],
+            ]);
+            $quantity -= $restore;
+        }
+    }
+
+
     /** POST /opd-drug-trans */
     public function store(): void {
         $body     = $this->getBody();
@@ -104,6 +143,8 @@ class OpdDrugTransController {
                 ':drug_code' => $body['drug_code'],
                 ':qty2'      => $qty,
             ]);
+
+            $this->decreaseLotStock($body['drug_code'], $qty);
 
             $this->db->commit();
         } catch (Exception $e) {
@@ -163,6 +204,9 @@ class OpdDrugTransController {
 
         $this->db->beginTransaction();
         try {
+
+            // Restore lot stock before deleting the transaction
+            $this->restoreLotStock($existing['drug_code'], (int)$existing['quantity']);
             $this->db->prepare("DELETE FROM opd_drugs_trans WHERE id = :id")->execute([':id' => $id]);
 
             // Restore stock

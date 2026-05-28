@@ -78,6 +78,12 @@
             <div class="user-role">{{ auth.user?.staff_name }}</div>
           </div>
         </div>
+        <router-link to="/profile" class="btn btn-secondary btn-sm" :title="sidebarCollapsed ? 'My Profile' : ''">
+          <span>👤</span>
+          <transition name="fade">
+            <span v-if="!sidebarCollapsed">โปรไฟล์</span>
+          </transition>
+        </router-link>
         <button class="btn btn-danger btn-sm" @click="handleLogout" :title="sidebarCollapsed ? 'Logout' : ''">
           <span>🚪</span>
           <transition name="fade">
@@ -143,6 +149,17 @@ const navItems: NavEntry[] = [
       { to: '/drugs',         icon: '💊', label: 'Drugs',        labelTh: 'คลังยา' },
       { to: '/suppliers',     icon: '🚚', label: 'Suppliers',    labelTh: 'ผู้จัดจำหน่าย' },
       { to: '/departments',   icon: '🏢', label: 'Departments',  labelTh: 'แผนก' },
+      { to: '/symptoms',      icon: '🩺', label: 'Symptoms',     labelTh: 'กลุ่มอาการ' },
+      { to: '/migrate',       icon: '📤', label: 'Migrate',      labelTh: 'นำเข้าข้อมูล' },
+    ],
+  },
+  {
+    group: 'reports', icon: '📈', label: 'Reports', labelTh: 'รายงาน',
+    children: [
+      { to: '/reports/drug-expense', icon: '💊', label: 'Drug Expense', labelTh: 'เบิกจ่ายยา' },
+      { to: '/reports/opd',      icon: '🏨', label: 'OPD Report',     labelTh: 'รายงาน OPD' },
+      { to: '/reports/stock-in', icon: '📥', label: 'Stock-In Report', labelTh: 'รายงานรับยา' },
+      { to: '/reports/adjust',   icon: '📋', label: 'Adjust Report',   labelTh: 'รายงานปรับสต็อก' },
     ],
   },
 ]

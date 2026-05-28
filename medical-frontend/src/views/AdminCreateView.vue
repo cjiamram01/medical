@@ -20,6 +20,7 @@
         <table>
           <thead>
             <tr>
+              <th><span class="label-th">#</span></th>
               <th><span class="label-th">ชื่อผู้ใช้</span></th>
               <th><span class="label-th">ชื่อเจ้าหน้าที่</span></th>
               <th><span class="label-th">สิทธิ์</span></th>
@@ -30,9 +31,10 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-if="loading"><td colspan="7" class="empty-state"><p>Loading...</p></td></tr>
-            <tr v-else-if="items.length === 0"><td colspan="7"><div class="empty-state"><div class="empty-icon">👤</div><p>No users found</p></div></td></tr>
-            <tr v-for="u in items" :key="u.id">
+            <tr v-if="loading"><td colspan="8" class="empty-state"><p>Loading...</p></td></tr>
+            <tr v-else-if="items.length === 0"><td colspan="8"><div class="empty-state"><div class="empty-icon">👤</div><p>No users found</p></div></td></tr>
+            <tr v-for="(u, i) in items" :key="u.id">
+              <td><span class="row-index">{{ (page - 1) * 20 + i + 1 }}</span></td>
               <td><code class="mono-tag">{{ u.user_name }}</code></td>
               <td><strong>{{ u.staff_name }}</strong></td>
               <td><span class="badge" :class="u.role === 'admin' ? 'badge-admin' : 'badge-staff'">{{ u.role }}</span></td>
@@ -158,7 +160,7 @@ const deleteTarget  = ref<User | null>(null)
 const formError     = ref('')
 const departments   = ref<{ code: string; department_name: string }[]>([])
 
-const emptyForm = (): UserInput => ({ user_name: '', staff_name: '', password: '', role: 'staff' })
+const emptyForm = (): UserInput => ({ user_name: '', staff_name: '', password: '', role: 'staff',certificate_no: '', department: '', duty: '', description: '', photo_profile: ''  })
 const form = ref<UserInput>(emptyForm())
 
 const pageNumbers = computed(() => {
@@ -175,6 +177,7 @@ async function load() {
   try {
     const res = await api.get(`${config.api_route}/users`, { params: { page: page.value, limit: 20, search: search.value } })
     const d = res.data.data
+
     items.value = d.items; total.value = d.total; totalPages.value = d.total_pages
   } finally {
     loading.value = false
@@ -184,10 +187,27 @@ async function load() {
 function changePage(p: number) { page.value = p; load() }
 
 function openCreate() { editingId.value = null; form.value = emptyForm(); formError.value = ''; showModal.value = true }
-function openEdit(u: User) {
+async function openEdit(u: User) {
   editingId.value = u.id
-  form.value = { user_name: u.user_name, staff_name: u.staff_name, password: '', role: u.role, certificate_no: u.certificate_no ?? '', department: u.department ?? '', duty: u.duty ?? '', description: u.description ?? '', photo_profile: u.photo_profile ?? '' }
-  formError.value = ''; showModal.value = true
+  formError.value = ''
+  showModal.value = true
+  try {
+    const res = await api.get(`${config.api_route}/users/${u.id}`)
+    const d = res.data.data
+    form.value = {
+      user_name: d.user_name,
+      staff_name: d.staff_name,
+      password: '',
+      role: d.role,
+      certificate_no: d.certificate_no ?? '',
+      department: d.department ?? '',
+      duty: d.duty ?? '',
+      description: d.description ?? '',
+      photo_profile: d.photo_profile ?? '',
+    }
+  } catch (e: any) {
+    formError.value = e.response?.data?.message ?? 'Failed to load user'
+  }
 }
 function closeModal() { showModal.value = false }
 
@@ -225,6 +245,7 @@ onMounted(() => { load(); loadDepartments() })
 </script>
 
 <style scoped>
+.row-index { font-size: .75rem; color: var(--text-muted); font-weight: 600; }
 .mono-tag { font-family: var(--font-mono); font-size: .78rem; background: var(--blue-50); padding: 2px 6px; border-radius: 4px; color: var(--blue-700) }
 .action-btns { display: flex; gap: 6px }
 .table-footer { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-top: 1px solid var(--border) }

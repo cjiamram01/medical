@@ -37,20 +37,26 @@
               <th><span class="label-th">จำนวน</span></th>
               <th><span class="label-th">ผู้จัดจำหน่าย</span></th>
               <th><span class="label-th">วันที่รับ</span></th>
+              <th><span class="label-th">จัดการ</span></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-if="loading"><td colspan="6" class="empty-state"><p><span class="label-en">Loading...</span><span class="label-th">กำลังโหลด...</span></p></td></tr>
+            <tr v-if="loading"><td colspan="7" class="empty-state"><p><span class="label-en">Loading...</span><span class="label-th">กำลังโหลด...</span></p></td></tr>
             <tr v-else-if="items.length === 0">
-              <td colspan="6"><div class="empty-state"><div class="empty-icon">📦</div><p><span class="label-en">No stock-in records</span><span class="label-th">ไม่พบข้อมูลการรับยา</span></p></div></td>
+              <td colspan="7"><div class="empty-state"><div class="empty-icon">📦</div><p><span class="label-en">No stock-in records</span><span class="label-th">ไม่พบข้อมูลการรับยา</span></p></div></td>
             </tr>
-            <tr v-for="s in items" :key="s.id">
-              <td><code class="mono-tag">{{ s.id }}</code></td>
+            <tr v-for="(s, i) in items" :key="s.id">
+              <td><span class="row-index">{{ (page - 1) * 20 + i + 1 }}</span></td>
               <td><strong>{{ s.drug_code }}</strong></td>
               <td><span class="badge badge-gray">{{ s.lot_number }}</span></td>
               <td><span class="badge badge-green">+{{ s.qty }}</span></td>
               <td>{{ s.supplier || '—' }}</td>
               <td>{{ formatDate(s.created_date) }}</td>
+              <td>
+                <button class="btn btn-danger btn-sm" @click="confirmCancel(s)">
+                  <span class="label-en">Cancel</span>
+                </button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -63,6 +69,29 @@
           <button class="page-btn" :disabled="page <= 1" @click="changePage(page - 1)">‹</button>
           <button v-for="p in pageNumbers" :key="p" class="page-btn" :class="{ active: p === page }" @click="changePage(p)">{{ p }}</button>
           <button class="page-btn" :disabled="page >= totalPages" @click="changePage(page + 1)">›</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cancel Confirm Modal -->
+    <div v-if="cancelTarget" class="modal-overlay" @click.self="cancelTarget = null">
+      <div class="modal" style="max-width:400px">
+        <div class="modal-header">
+          <h3 class="modal-title">🚫 <span class="label-en">Cancel Stock In</span><span class="label-th">ยกเลิกการรับยา</span></h3>
+          <button class="btn btn-secondary btn-sm btn-icon" @click="cancelTarget = null">✕</button>
+        </div>
+        <div class="modal-body">
+          <p style="margin:0">
+            <span class="label-en">Cancel stock-in record <strong>#{{ cancelTarget.id }}</strong> ({{ cancelTarget.drug_code }}, +{{ cancelTarget.qty }})?</span>
+            <span class="label-th">ยืนยันยกเลิกรายการ #{{ cancelTarget.id }} ?</span>
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" @click="cancelTarget = null"><span class="label-th">ไม่ยกเลิก</span></button>
+          <button class="btn btn-danger" @click="doCancel" :disabled="saving">
+            <span v-if="saving" class="spinner"></span>
+            <span class="label-en">Confirm Cancel</span>
+          </button>
         </div>
       </div>
     </div>
@@ -133,9 +162,15 @@
             <label class="form-label"><span class="label-en">Quantity *</span><span class="label-th">จำนวน *</span></label>
             <input v-model.number="form.qty" type="number" min="1" class="form-control" placeholder="0" />
           </div>
-          <div class="form-group">
-            <label class="form-label"><span class="label-en">Received Date</span><span class="label-th">วันที่รับ</span></label>
-            <input v-model="form.created_date" type="date" class="form-control" />
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label"><span class="label-en">Created Date</span><span class="label-th">วันที่บันทึก</span></label>
+              <input v-model="form.created_date" type="date" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label class="form-label"><span class="label-en">Received Date</span><span class="label-th">วันที่รับสินค้า</span></label>
+              <input v-model="form.received_date" type="date" class="form-control" />
+            </div>
           </div>
           <div v-if="formError" class="alert alert-error">{{ formError }}</div>
         </div>
@@ -183,6 +218,7 @@ const defaultForm = (): StockInInput => ({
   qty: 1,
   supplier: '',
   created_date: new Date().toISOString().split('T')[0],
+  received_date: new Date().toISOString().split('T')[0],
 })
 const form = ref<StockInInput>(defaultForm())
 
@@ -283,10 +319,29 @@ async function saveStockIn() {
   } finally { saving.value = false }
 }
 
+const cancelTarget = ref<StockIn | null>(null)
+
+function confirmCancel(s: StockIn) {
+  cancelTarget.value = s
+}
+
+async function doCancel() {
+  if (!cancelTarget.value) return
+  saving.value = true
+  try {
+    await api.delete(`${config.api_route}/stock-in/${cancelTarget.value.id}`)
+    cancelTarget.value = null
+    load()
+  } catch (e: any) {
+    alert(e.response?.data?.message ?? 'Cancel failed')
+  } finally { saving.value = false }
+}
+
 onMounted(load)
 </script>
 
 <style scoped>
+.row-index { font-size: .75rem; color: var(--text-muted); font-weight: 600; }
 .mono-tag { font-family: var(--font-mono); font-size: .78rem; background: var(--blue-50); padding: 2px 6px; border-radius: 4px; color: var(--blue-700); }
 .action-btns { display: flex; gap: 6px; }
 .table-footer { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-top: 1px solid var(--border); }

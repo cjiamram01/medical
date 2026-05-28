@@ -99,15 +99,15 @@ class OpdController {
             $stmt = $this->db->prepare("
                 INSERT INTO opd (patient_code, admiss_date, admiss_time, shift_type, reason, bp, temperature,
                     pulse, symtomp_group, symtomp_type, rest_from, rest_to, is_transfer, hospital,
-                    issue_start, issue_end, is_issue)
+                    issue_start, issue_end, is_issue,symptom,suggestion)
                 VALUES (:patient_code, :admiss_date, :admiss_time, :shift_type, :reason, :bp, :temperature,
                     :pulse, :symtomp_group, :symtomp_type, :rest_from, :rest_to, :is_transfer, :hospital,
-                    :issue_start, :issue_end, :is_issue)
+                    :issue_start, :issue_end, :is_issue,:symptom,:suggestion)
             ");
             $stmt->execute([
                 ':patient_code'  => $body['patient_code'],
                 ':admiss_date'   => $body['admiss_date'],
-                ':admiss_time'   => $body['admiss_time']   ?? null,
+                ':admiss_time'   => $this->dt($body['admiss_time']   ?? null),
                 ':shift_type'    => $body['shift_type']    ?? null,
                 ':reason'        => $body['reason']        ?? null,
                 ':bp'            => $body['bp']            ?? null,
@@ -115,13 +115,15 @@ class OpdController {
                 ':pulse'         => $body['pulse']         ?? null,
                 ':symtomp_group' => $body['symtomp_group'] ?? null,
                 ':symtomp_type'  => $body['symtomp_type']  ?? null,
-                ':rest_from'     => $body['rest_from']     ?? null,
-                ':rest_to'       => $body['rest_to']       ?? null,
-                ':is_transfer'   => $body['is_transfer']   ?? 0,
+                ':rest_from'     => $this->dt($body['rest_from']     ?? null),
+                ':rest_to'       => $this->dt($body['rest_to']       ?? null),
+                ':is_transfer'   => (int)(bool)($body['is_transfer'] ?? 0),
                 ':hospital'      => $body['hospital']      ?? null,
-                ':issue_start'   => $body['issue_start']   ?? null,
-                ':issue_end'     => $body['issue_end']     ?? null,
-                ':is_issue'      => $body['is_issue']      ?? 0,
+                ':issue_start'   => $this->dt($body['issue_start']   ?? null),
+                ':issue_end'     => $this->dt($body['issue_end']     ?? null),
+                ':is_issue'      => (int)(bool)($body['is_issue']    ?? 0),
+                ':symptom'=>$this->dt($body['symptom']     ?? null),
+                ':suggestion'=>$this->dt($body['suggestion']   ?? null),
             ]);
             $opdId = (int)$this->db->lastInsertId();
 
@@ -188,12 +190,14 @@ class OpdController {
                     issue_start    = :issue_start,
                     issue_end      = :issue_end,
                     is_issue       = :is_issue
+                    symptom=:symptom,
+                    suggestion=:suggestion
                 WHERE id = :id
             ")->execute([
                 ':id'            => $id,
                 ':patient_code'  => $body['patient_code']  ?? null,
                 ':admiss_date'   => $body['admiss_date']   ?? null,
-                ':admiss_time'   => $body['admiss_time']   ?? null,
+                ':admiss_time'   => $this->dt($body['admiss_time']   ?? null),
                 ':shift_type'    => $body['shift_type']    ?? null,
                 ':reason'        => $body['reason']        ?? null,
                 ':bp'            => $body['bp']            ?? null,
@@ -201,13 +205,16 @@ class OpdController {
                 ':pulse'         => $body['pulse']         ?? null,
                 ':symtomp_group' => $body['symtomp_group'] ?? null,
                 ':symtomp_type'  => $body['symtomp_type']  ?? null,
-                ':rest_from'     => $body['rest_from']     ?? null,
-                ':rest_to'       => $body['rest_to']       ?? null,
-                ':is_transfer'   => $body['is_transfer']   ?? 0,
+                ':rest_from'     => $this->dt($body['rest_from']     ?? null),
+                ':rest_to'       => $this->dt($body['rest_to']       ?? null),
+                ':is_transfer'   => (int)(bool)($body['is_transfer'] ?? 0),
                 ':hospital'      => $body['hospital']      ?? null,
-                ':issue_start'   => $body['issue_start']   ?? null,
-                ':issue_end'     => $body['issue_end']     ?? null,
-                ':is_issue'      => $body['is_issue']      ?? 0,
+                ':issue_start'   => $this->dt($body['issue_start']   ?? null),
+                ':issue_end'     => $this->dt($body['issue_end']     ?? null),
+                ':is_issue'      => (int)(bool)($body['is_issue']    ?? 0),
+                ':symptom'        => $body['symptom']        ?? null,
+                ':suggestion'=>$body['suggestion']        ?? null,
+
             ]);
 
             if (array_key_exists('drugs', $body)) {
@@ -271,5 +278,9 @@ class OpdController {
         $body = json_decode(file_get_contents('php://input'), true) ?? [];
         if (json_last_error() !== JSON_ERROR_NONE) Response::error('Invalid JSON body');
         return $body;
+    }
+
+    private function dt(?string $value): ?string {
+        return ($value === null || trim($value) === '') ? null : $value;
     }
 }

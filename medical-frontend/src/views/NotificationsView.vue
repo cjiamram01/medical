@@ -13,26 +13,32 @@
         <table>
           <thead>
             <tr>
+              <th><span class="label-th">#</span></th>
               <th><span class="label-th">รหัสยา</span></th>
               <th><span class="label-th">ชื่อยา</span></th>
               <th><span class="label-th">เลขล็อต</span></th>
-              <th><span class="label-th">จำนวนที่รับเข้า</span></th>
+              <th><span class="label-th">จำนวนที่ปรับลด</span></th>
               <th><span class="label-th">สต็อกใหม่</span></th>
               <th><span class="label-th">หน่วย</span></th>
               <th><span class="label-th">วันที่</span></th>
+              <th style="width:90px"><span class="label-th">จัดการ</span></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-if="loading"><td colspan="7" class="empty-state"><p>Loading...</p></td></tr>
-            <tr v-else-if="items.length === 0"><td colspan="7"><div class="empty-state"><div class="empty-icon">📦</div><p>No stock-in records</p></div></td></tr>
-            <tr v-for="n in items" :key="String(n.drug_code) + n.lot_number + n.created_date">
+            <tr v-if="loading"><td colspan="9" class="empty-state"><p>Loading...</p></td></tr>
+            <tr v-else-if="items.length === 0"><td colspan="9"><div class="empty-state"><div class="empty-icon">📦</div><p>No stock-in records</p></div></td></tr>
+            <tr v-for="(n, i) in items" :key="String(n.drug_code) + n.lot_number + n.created_date">
+              <td><span class="row-index">{{ i + 1 }}</span></td>
               <td><code class="mono-tag">{{ n.drug_code }}</code></td>
               <td><strong>{{ n.drug_name || '—' }}</strong></td>
               <td><span class="badge badge-gray">{{ n.lot_number }}</span></td>
-              <td><span class="badge badge-green">+{{ n.qty }}</span></td>
+              <td><span class="badge badge-red">-{{ n.qty }}</span></td>
               <td><strong>{{ n.stock }}</strong></td>
               <td>{{ n.unit || '—' }}</td>
               <td>{{ formatDate(n.created_date) }}</td>
+              <td>
+                <button class="btn btn-danger btn-sm" @click="confirmCancel(n)">🗑️ ยกเลิก</button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -41,7 +47,7 @@
 
     <!-- Stock In Modal -->
     <div v-if="showModal" class="modal-overlay" @click.self="closeModal">
-      <div class="modal" style="max-width:440px">
+      <div class="modal" style="max-width:550px">
         <div class="modal-header">
           <h3 class="modal-title">
             📦 <span class="label-th">รับยาเข้าคลัง</span>
@@ -80,7 +86,7 @@
               <select class="form-control" :value="newLotMode ? '__new__' : form.lot_number" @change="onLotSelect" :disabled="lotsLoading">
                 <option value="">— เลือกล็อต —</option>
                 <option v-for="l in lots" :key="l.lot_number" :value="l.lot_number">
-                  {{ l.lot_number }}
+                  {{ l.lot_number }} — คงเหลือ: {{ l.qty }} — หมดอายุ: {{ formatDate(l.expired_date) }}
                 </option>
                 <option value="__new__">— ระบุล็อตใหม่ —</option>
               </select>
@@ -122,6 +128,31 @@
         </div>
       </div>
     </div>
+    <!-- Delete Confirm Modal -->
+    <div v-if="deleteTarget" class="modal-overlay" @click.self="deleteTarget = null">
+      <div class="modal" style="max-width:400px">
+        <div class="modal-header">
+          <h3 class="modal-title">🗑️ ยืนยันการยกเลิก</h3>
+          <button class="btn btn-secondary btn-sm btn-icon" @click="deleteTarget = null">✕</button>
+        </div>
+        <div class="modal-body">
+          <p>ต้องการยกเลิกรายการนี้ใช่หรือไม่?</p>
+          <p style="margin-top:8px">
+            ยา <strong>{{ deleteTarget.drug_code }}</strong> ล็อต
+            <strong>{{ deleteTarget.lot_number }}</strong> จำนวน
+            <strong>{{ deleteTarget.qty }}</strong> หน่วย
+            จะถูกคืนกลับเข้าสต็อก
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" @click="deleteTarget = null">ยกเลิก</button>
+          <button class="btn btn-danger" @click="doCancel" :disabled="deleting">
+            <span v-if="deleting" class="spinner"></span>
+            {{ deleting ? 'กำลังลบ...' : 'ยืนยัน' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -133,7 +164,7 @@ import config from "../assets/config.json"
 
 interface CaseAdjust { id: number; code: string; reason_name_th: string; reason_name_en: string }
 interface DrugResult  { drug_code: string; drug_name: string; unit: string; stock: number }
-interface LotResult   { lot_number: string; qty: number; created_date: string }
+interface LotResult   { lot_number: string; qty: number; created_date: string, expired_date: string }
 
 const items        = ref<Notification[]>([])
 const caseAdjusts  = ref<CaseAdjust[]>([])
@@ -151,6 +182,25 @@ let   drugTimer: ReturnType<typeof setTimeout> | null = null
 const lots        = ref<LotResult[]>([])
 const lotsLoading = ref(false)
 const newLotMode  = ref(false)
+
+const deleteTarget = ref<Notification | null>(null)
+const deleting     = ref(false)
+
+function confirmCancel(n: Notification) { deleteTarget.value = n }
+
+async function doCancel() {
+  if (!deleteTarget.value?.id) return
+  deleting.value = true
+  try {
+    await api.delete(`${config.api_route}/notifications/${deleteTarget.value.id}`)
+    deleteTarget.value = null
+    load()
+  } catch (e: any) {
+    alert(e.response?.data?.message ?? 'ลบไม่สำเร็จ')
+  } finally {
+    deleting.value = false
+  }
+}
 
 function onDrugInput() {
   const q = drugQuery.value.trim()
@@ -227,6 +277,7 @@ onMounted(() => { load(); loadCaseAdjusts() })
 </script>
 
 <style scoped>
+.row-index { font-size: .75rem; color: var(--text-muted); font-weight: 600; }
 .mono-tag { font-family: var(--font-mono); font-size: .78rem; background: var(--blue-50); padding: 2px 6px; border-radius: 4px; color: var(--blue-700); }
 .label-en { font-weight: 600; color: var(--text-primary); font-size: .82rem; display: block; }
 .label-th { font-size: .82rem; font-weight: 700; color: var(--text-primary); display: block; }

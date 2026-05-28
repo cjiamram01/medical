@@ -26,11 +26,18 @@ class PatientsController {
             $params   = [':s' => "%$search%", ':s2' => "%$search%", ':s3' => "%$search%"];
         }
 
-        $countStmt = $this->db->prepare("SELECT COUNT(*) FROM patients $where");
+        $countStmt = $this->db->prepare("SELECT COUNT(*) FROM patients A LEFT JOIN departments B ON A.`department` = B.`code` $where");
         $countStmt->execute($params);
         $total = (int)$countStmt->fetchColumn();
 
-        $stmt = $this->db->prepare("SELECT * FROM patients $where ORDER BY id DESC LIMIT :limit OFFSET :offset");
+        $stmt = $this->db->prepare("
+            SELECT A.*, B.`department_name`
+            FROM patients A
+            LEFT JOIN departments B ON A.`department` = B.`code`
+            $where
+            ORDER BY A.id DESC
+            LIMIT :limit OFFSET :offset
+        ");
         foreach ($params as $k => $v) $stmt->bindValue($k, $v);
         $stmt->bindValue(':limit',  $limit,  PDO::PARAM_INT);
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);

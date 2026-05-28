@@ -81,6 +81,17 @@ class StockInController {
         Response::success($row);
     }
 
+
+    private function updateReceiveStock(int $insertId, int $qty): void {
+        $this->db->prepare(
+            "UPDATE stock_in SET receive_stock = :qty, updated_date = NOW() WHERE id=:id"
+        )->execute([
+            ':qty' => $qty,
+            ':id'  => $insertId,
+        ]);
+        $this->show($insertId);
+    }
+
     /** POST /stock-in */
     public function store(): void {
         $body = $this->getBody();
@@ -89,22 +100,48 @@ class StockInController {
 
         $lotNumber = $this->generateLotNumber();
 
-        $createdDate = $body['created_date'] ?? date('Y-m-d H:i:s');
+        $createdDate  = $body['created_date']  ?? date('Y-m-d H:i:s');
+        $receivedDate = $body['received_date'] ?? date('Y-m-d H:i:s');
+
+        $expireDay   = $this->getExpireDayByDrugCode($body['drug_code']);
+        $expiredDate = $expireDay > 0
+            ? date('Y-m-d H:i:s', strtotime($receivedDate . " +{$expireDay} days"))
+            : null;
 
         $this->db->beginTransaction();
         try {
             $this->db->prepare(
-                "INSERT INTO stock_in (drug_code, lot_number, qty, supplier, created_date)
-                 VALUES (:drug_code, :lot_number, :qty, :supplier, :created_date)"
+                "INSERT INTO stock_in (
+                        drug_code,
+                        lot_number,
+                        qty,
+                        supplier,
+                        created_date,
+                        received_date,
+                        expired_date
+                )
+                 VALUES (
+                        :drug_code,
+                        :lot_number,
+                        :qty, 
+                        :supplier,
+                        :created_date,
+                        :received_date,
+                        :expired_date
+                )"
             )->execute([
                 ':drug_code'    => $body['drug_code'],
                 ':lot_number'   => $lotNumber,
                 ':qty'          => (int)$body['qty'],
-                ':supplier'     => $body['supplier']     ?? null,
+                ':supplier'     => $body['supplier']  ?? null,
                 ':created_date' => $createdDate,
+                ':received_date' => $receivedDate,
+                ':expired_date' => $expiredDate,
             ]);
 
             $insertId = (int)$this->db->lastInsertId();
+
+            $this->updateReceiveStock($insertId, (int)$body['qty']);
 
             $this->db->prepare(
                 "UPDATE drugs_store SET stock = stock + :qty, updated_date = NOW() WHERE drug_code = :drug_code"
@@ -134,20 +171,29 @@ class StockInController {
             Response::error("Field 'qty' must be a positive integer");
         }
 
+        $expireDay   = $this->getExpireDayByDrugCode($body['drug_code']);
+        $expiredDate = $expireDay > 0
+            ? date('Y-m-d H:i:s', strtotime($receivedDate . " +{$expireDay} days"))
+            : null;
+
         $this->db->prepare("
             UPDATE stock_in SET
                 drug_code    = COALESCE(:drug_code,    drug_code),
                 lot_number   = COALESCE(:lot_number,   lot_number),
                 qty          = COALESCE(:qty,          qty),
                 supplier     = COALESCE(:supplier,     supplier),
-                created_date = COALESCE(:created_date, created_date)
-            WHERE id = :id
+                created_date = COALESCE(:created_date, created_date),
+                received_date = COALESCE(:received_date, received_date),
+                expired_date = COALESCE(:expired_date, expired_date)
+            WHERE id = :id  
         ")->execute([
             ':drug_code'    => $body['drug_code']    ?? null,
             ':lot_number'   => $body['lot_number']   ?? null,
             ':qty'          => isset($body['qty']) ? (int)$body['qty'] : null,
             ':supplier'     => $body['supplier']     ?? null,
             ':created_date' => $body['created_date'] ?? null,
+            ':received_date' => $body['received_date'] ?? null,
+            ':expired_date' => $expiredDate,
             ':id'           => $id,
         ]);
 
@@ -156,12 +202,27 @@ class StockInController {
 
     /** DELETE /stock-in/{id} */
     public function destroy(int $id): void {
-        $stmt = $this->db->prepare("SELECT id FROM stock_in WHERE id = :id");
+        $stmt = $this->db->prepare("SELECT drug_code, qty FROM stock_in WHERE id = :id");
         $stmt->execute([':id' => $id]);
-        if (!$stmt->fetch()) Response::notFound('Stock-in record not found');
+        $row = $stmt->fetch();
+        if (!$row) Response::notFound('Stock-in record not found');
 
-        $this->db->prepare("DELETE FROM stock_in WHERE id = :id")->execute([':id' => $id]);
-        Response::success(null, 'Stock-in record deleted successfully');
+        $this->db->beginTransaction();
+        try {
+            $this->db->prepare("DELETE FROM stock_in WHERE id = :id")
+                ->execute([':id' => $id]);
+
+            $this->db->prepare(
+                "UPDATE drugs_store SET stock = stock - :qty, updated_date = NOW() WHERE drug_code = :drug_code"
+            )->execute([':qty' => (int)$row['qty'], ':drug_code' => $row['drug_code']]);
+
+            $this->db->commit();
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            Response::error('Failed to cancel stock-in: ' . $e->getMessage(), 500);
+        }
+
+        Response::success(null, 'Stock-in record cancelled successfully');
     }
 
     /** GET /stock-in/lots?drug_code= */
@@ -173,13 +234,24 @@ class StockInController {
         }
 
         $stmt = $this->db->prepare("
-            SELECT lot_number, qty, created_date
+            SELECT 
+                lot_number, 
+                qty, 
+                created_date,
+                expired_date
             FROM stock_in
             WHERE drug_code = :drug_code
             ORDER BY created_date DESC LIMIT 100
         ");
         $stmt->execute([':drug_code' => $drugCode]);
         Response::success($stmt->fetchAll());
+    }
+
+    private function getExpireDayByDrugCode(string $drug_code): int {
+        $stmt = $this->db->prepare('SELECT expire_day FROM drugs_store WHERE drug_code = :drug_code LIMIT 1');
+        $stmt->execute([':drug_code' => $drug_code]);
+        $row = $stmt->fetch();
+        return $row ? (int)$row['expire_day'] : 0;
     }
 
     private function generateLotNumber(): string {

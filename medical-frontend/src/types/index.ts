@@ -36,6 +36,7 @@ export interface Patient {
   first_name: string
   last_name: string
   department: string | null
+  department_name:string|null
   position: string | null
   gender: 'M' | 'F'
   birth_date: string | null
@@ -59,10 +60,12 @@ export interface Drug {
   drug_code: string
   drug_name: string
   drug_type: string
+  drug_type_name:string 
   unit: string
   min_stock: number
   stock: number
   bar_code: string | null
+  expire_day: number
   created_date: string
   updated_date: string
 }
@@ -74,6 +77,7 @@ export interface DrugInput {
   min_stock?: number
   stock?: number
   bar_code?: string
+  expire_day?:number 
 }
 
 // ── OPD ───────────────────────────────────────────────────────────────────────
@@ -116,11 +120,13 @@ export interface OpdInput {
   pulse?: number
   symtomp_group?: string
   symtomp_type?: string
-  is_transfer?: boolean
+  is_transfer: boolean | number
   hospital?: string
-  is_issue?: boolean
+  is_issue?: boolean | number
   issue_start?: string
   issue_end?: string
+  symptom?:string
+  suggestion?:string 
   drugs?: OpdDrug[]
 }
 
@@ -223,4 +229,5 @@ export interface StockInInput {
   qty: number
   supplier?: string
   created_date?: string
+  received_date?: string
 }

@@ -11,6 +11,13 @@ class DrugsController {
         $this->db = $database->getConnection();
     }
 
+    private function getByCode(string $code): ?string {
+        $stmt = $this->db->prepare('SELECT drug_type FROM drug_type WHERE code = :code LIMIT 1');
+        $stmt->execute([':code' => $code]);
+        $row = $stmt->fetch();
+        return $row ? $row['drug_type'] : null;
+    }
+
     /** GET /drugs */
     public function index(): void {
         $page   = max(1, (int)($_GET['page'] ?? 1));
@@ -22,20 +29,27 @@ class DrugsController {
         $params = [];
 
         if ($search !== '') {
-            $where  = "WHERE drug_name LIKE :s OR drug_code LIKE :s2";
+            $where  = "WHERE ds.drug_name LIKE :s OR ds.drug_code LIKE :s2";
             $params = [':s' => "%$search%", ':s2' => "%$search%"];
         }
 
         // low_stock filter
         if (isset($_GET['low_stock']) && $_GET['low_stock'] === '1') {
-            $where  = $where ? "$where AND stock <= min_stock" : "WHERE stock <= min_stock";
+            $where = $where ? "$where AND ds.stock <= ds.min_stock" : "WHERE ds.stock <= ds.min_stock";
         }
 
-        $countStmt = $this->db->prepare("SELECT COUNT(*) FROM drugs_store $where");
+        $countStmt = $this->db->prepare("SELECT COUNT(*) FROM drugs_store ds $where");
         $countStmt->execute($params);
         $total = (int)$countStmt->fetchColumn();
 
-        $stmt = $this->db->prepare("SELECT * FROM drugs_store $where ORDER BY id DESC LIMIT :limit OFFSET :offset");
+        $stmt = $this->db->prepare("
+            SELECT ds.*, dt.drug_type AS drug_type_name
+            FROM drugs_store ds
+            LEFT JOIN drug_type dt ON dt.code = ds.drug_type
+            $where
+            ORDER BY ds.id DESC
+            LIMIT :limit OFFSET :offset
+        ");
         foreach ($params as $k => $v) $stmt->bindValue($k, $v);
         $stmt->bindValue(':limit',  $limit,  PDO::PARAM_INT);
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
@@ -52,7 +66,12 @@ class DrugsController {
 
     /** GET /drugs/{id} */
     public function show(int $id): void {
-        $stmt = $this->db->prepare("SELECT * FROM drugs_store WHERE id = :id");
+        $stmt = $this->db->prepare("
+            SELECT ds.*, dt.drug_type AS drug_type_name
+            FROM drugs_store ds
+            LEFT JOIN drug_type dt ON dt.code = ds.drug_type
+            WHERE ds.id = :id
+        ");
         $stmt->execute([':id' => $id]);
         $drug = $stmt->fetch();
         if (!$drug) Response::notFound('Drug not found');
@@ -70,8 +89,30 @@ class DrugsController {
         $code = 'DRG-' . strtoupper(substr(md5(uniqid()), 0, 8));
 
         $stmt = $this->db->prepare("
-            INSERT INTO drugs_store (drug_code, drug_name, drug_type, unit, min_stock, stock, bar_code, created_date, updated_date)
-            VALUES (:drug_code, :drug_name, :drug_type, :unit, :min_stock, :stock, :bar_code, NOW(), NOW())
+            INSERT INTO drugs_store (
+                    drug_code,
+                    drug_name,
+                    drug_type,
+                    unit,
+                    min_stock,
+                    stock,
+                    bar_code,
+                    expire_day,
+                    created_date,
+                    updated_date
+            )
+            VALUES (
+                :drug_code,
+                :drug_name,
+                :drug_type,
+                :unit,
+                :min_stock,
+                :stock,
+                :bar_code,
+                :expire_day,
+                NOW(),
+                NOW()
+            )
         ");
         $stmt->execute([
             ':drug_code' => $code,
@@ -81,6 +122,7 @@ class DrugsController {
             ':min_stock' => $body['min_stock'] ?? 0,
             ':stock'     => $body['stock']     ?? 0,
             ':bar_code'  => $body['bar_code']  ?? null,
+            ':expire_day' => $body['expire_day'] ?? 0,
         ]);
 
         $this->show((int)$this->db->lastInsertId());
@@ -102,6 +144,7 @@ class DrugsController {
                 min_stock    = COALESCE(:min_stock,  min_stock),
                 stock        = COALESCE(:stock,      stock),
                 bar_code     = COALESCE(:bar_code,   bar_code),
+                expire_day   = COALESCE(:expire_day, expire_day),
                 updated_date = NOW()
             WHERE id = :id
         ");
@@ -112,6 +155,7 @@ class DrugsController {
             ':min_stock' => $body['min_stock'] ?? null,
             ':stock'     => $body['stock']     ?? null,
             ':bar_code'  => $body['bar_code']  ?? null,
+            ':expire_day' => $body['expire_day'] ?? 0,
             ':id'        => $id,
         ]);
 
@@ -126,6 +170,22 @@ class DrugsController {
 
         $this->db->prepare("DELETE FROM drugs_store WHERE id = :id")->execute([':id' => $id]);
         Response::success(null, 'Drug deleted successfully');
+    }
+
+    /** GET /drugs/expire-day?drug_code= */
+    public function getExpireDay(): void {
+        $drug_code = trim($_GET['drug_code'] ?? '');
+        if ($drug_code === '') {
+            Response::error("Parameter 'drug_code' is required");
+            return;
+        }
+
+        $stmt = $this->db->prepare('SELECT drug_code, drug_name, expire_day FROM drugs_store WHERE drug_code = :drug_code LIMIT 1');
+        $stmt->execute([':drug_code' => $drug_code]);
+        $row = $stmt->fetch();
+
+        if (!$row) Response::notFound('Drug not found');
+        Response::success(['drug_code' => $row['drug_code'], 'drug_name' => $row['drug_name'], 'expire_day' => (int)$row['expire_day']]);
     }
 
     /** GET /drugs/search?q= */

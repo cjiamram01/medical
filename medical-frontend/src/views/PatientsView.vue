@@ -28,6 +28,7 @@
         <table>
           <thead>
             <tr>
+              <th><span class="label-th">#</span></th>
               <th><span class="label-th">รหัส</span></th>
               <th><span class="label-th">ชื่อ-นามสกุล</span></th>
               <th><span class="label-th">เพศ</span></th>
@@ -37,17 +38,18 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-if="loading"><td colspan="6" class="empty-state"><p><span class="label-en">Loading...</span><span class="label-th">กำลังโหลด...</span></p></td></tr>
+            <tr v-if="loading"><td colspan="7" class="empty-state"><p><span class="label-en">Loading...</span><span class="label-th">กำลังโหลด...</span></p></td></tr>
             <tr v-else-if="items.length === 0">
-              <td colspan="6">
+              <td colspan="7">
                 <div class="empty-state"><div class="empty-icon">👥</div><p><span class="label-en">No patients found</span><span class="label-th">ไม่พบข้อมูลผู้ป่วย</span></p></div>
               </td>
             </tr>
-            <tr v-for="p in items" :key="p.id">
+            <tr v-for="(p, i) in items" :key="p.id">
+              <td><span class="row-index">{{ (page - 1) * 15 + i + 1 }}</span></td>
               <td><code class="mono-tag">{{ p.code }}</code></td>
               <td><strong>{{ p.first_name }} {{ p.last_name }}</strong></td>
               <td><span class="badge" :class="p.gender === 'M' ? 'badge-blue' : 'badge-red'">{{ p.gender === 'M' ? '♂ Male / ชาย' : '♀ Female / หญิง' }}</span></td>
-              <td>{{ p.department || '—' }}</td>
+              <td>{{ p.department_name || '—' }}</td>
               <td>{{ p.position   || '—' }}</td>
               <td>
                 <div class="action-btns">
@@ -114,7 +116,12 @@
           <div class="grid-2">
             <div class="form-group">
               <label class="form-label"><span class="label-en">Department</span><span class="label-th">แผนก</span></label>
-              <input v-model="form.department" class="form-control" placeholder="Department / แผนก" />
+              <select v-model="form.department" class="form-control">
+                <option value="">— เลือกแผนก —</option>
+                <option v-for="d in departments" :key="d.code" :value="d.code">
+                 {{ d.department_name }}
+                </option>
+              </select>
             </div>
             <div class="form-group">
               <label class="form-label"><span class="label-en">Position</span><span class="label-th">ตำแหน่ง</span></label>
@@ -185,7 +192,8 @@ const editingId   = ref<number | null>(null)
 const deleteTarget= ref<Patient | null>(null)
 const formError   = ref('')
 
-const form = ref<PatientInput>({ first_name: '', last_name: '', gender: 'M' })
+const form        = ref<PatientInput>({ first_name: '', last_name: '', gender: 'M' })
+const departments = ref<{ code: string; department_name: string }[]>([])
 
 const pageNumbers = computed(() => {
   const pages = []
@@ -261,10 +269,18 @@ async function doDelete() {
   } finally { saving.value = false }
 }
 
-onMounted(load)
+async function loadDepartments() {
+  try {
+    const res = await api.get(`${config.api_route}/departments`, { params: { page: 1, limit: 100 } })
+    departments.value = res.data.data.items
+  } catch {}
+}
+
+onMounted(() => { load(); loadDepartments() })
 </script>
 
 <style scoped>
+.row-index { font-size: .75rem; color: var(--text-muted); font-weight: 600; }
 .mono-tag { font-family: var(--font-mono); font-size: .78rem; background: var(--blue-50); padding: 2px 6px; border-radius: 4px; color: var(--blue-700); }
 .action-btns { display: flex; gap: 6px; }
 .table-footer { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-top: 1px solid var(--border); }

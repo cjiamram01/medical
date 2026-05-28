@@ -33,7 +33,7 @@ class SymtomGroupController {
         $stmt = $this->db->prepare("
             SELECT id, code,
                    CONCAT(name_th, IFNULL(CONCAT(' / ', name_en), '')) AS name,
-                   name_th, name_en
+                   name_th, name_en, description, status
             FROM symtom_groups $where
             ORDER BY code ASC
             LIMIT :limit OFFSET :offset
@@ -57,7 +57,7 @@ class SymtomGroupController {
         $stmt = $this->db->prepare("
             SELECT id, code,
                    CONCAT(name_th, IFNULL(CONCAT(' / ', name_en), '')) AS name,
-                   name_th, name_en
+                   name_th, name_en, description, status
             FROM symtom_groups WHERE id = :id
         ");
         $stmt->execute([':id' => $id]);
@@ -78,13 +78,21 @@ class SymtomGroupController {
         if ($check->fetch()) Response::error('Symptom group code already exists');
 
         $stmt = $this->db->prepare("
-            INSERT INTO symtom_groups (code, name_th, name_en)
-            VALUES (:code, :name_th, :name_en)
+            INSERT INTO symtom_groups (
+                    code,
+                    name_th,
+                    name_en,
+                    description,
+                    status
+              )
+            VALUES (:code, :name_th, :name_en, :description, :status)
         ");
         $stmt->execute([
             ':code'    => $body['code'],
             ':name_th' => $body['name_th'],
             ':name_en' => $body['name_en'] ?? null,
+            ':description' => $body['description'] ?? null,
+            ':status' => $body['status'] ?? 1
         ]);
 
         $this->show((int)$this->db->lastInsertId());
@@ -108,12 +116,16 @@ class SymtomGroupController {
             UPDATE symtom_groups SET
                 code    = COALESCE(:code,    code),
                 name_th = COALESCE(:name_th, name_th),
-                name_en = COALESCE(:name_en, name_en)
+                name_en = COALESCE(:name_en, name_en),
+                description = COALESCE(:description, description),
+                status = COALESCE(:status, status)
             WHERE id = :id
         ")->execute([
             ':code'    => $body['code']    ?? null,
             ':name_th' => $body['name_th'] ?? null,
             ':name_en' => $body['name_en'] ?? null,
+            ':description' => $body['description'] ?? null,
+            ':status' => $body['status'] ?? null,
             ':id'      => $id,
         ]);
 
@@ -142,7 +154,7 @@ class SymtomGroupController {
         $stmt = $this->db->prepare("
             SELECT code,
                    CONCAT(name_th, IFNULL(CONCAT(' / ', name_en), '')) AS name,
-                   name_th, name_en
+                   name_th, name_en, description, status
             FROM symtom_groups
             WHERE code LIKE :q OR name_th LIKE :q2 OR name_en LIKE :q3
             ORDER BY code ASC

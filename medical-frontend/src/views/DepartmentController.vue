@@ -13,17 +13,19 @@
         <table>
           <thead>
             <tr>
+              <th><span class="label-th">#</span></th>
               <th><span class="label-th">Code</span></th>
               <th><span class="label-th">Department Name</span></th>
               <th><span class="label-th">Actions</span></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-if="loading"><td colspan="3" class="empty-state"><p>Loading...</p></td></tr>
+            <tr v-if="loading"><td colspan="4" class="empty-state"><p>Loading...</p></td></tr>
             <tr v-else-if="items.length === 0">
-              <td colspan="3"><div class="empty-state"><div class="empty-icon">🏢</div><p>No departments found</p></div></td>
+              <td colspan="4"><div class="empty-state"><div class="empty-icon">🏢</div><p>No departments found</p></div></td>
             </tr>
-            <tr v-for="dep in items" :key="dep.id">
+            <tr v-for="(dep, i) in items" :key="dep.id">
+              <td><span class="row-index">{{ (page - 1) * 20 + i + 1 }}</span></td>
               <td><code class="mono-tag">{{ dep.code }}</code></td>
               <td><strong>{{ dep.department_name }}</strong></td>
               <td>
@@ -169,6 +171,7 @@ onMounted(load)
 </script>
 
 <style scoped>
+.row-index { font-size: .75rem; color: var(--text-muted); font-weight: 600; }
 .mono-tag { font-family: var(--font-mono); font-size: .78rem; background: var(--blue-50); padding: 2px 6px; border-radius: 4px; color: var(--blue-700); }
 .action-btns { display: flex; gap: 6px; }
 .table-footer { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-top: 1px solid var(--border); }

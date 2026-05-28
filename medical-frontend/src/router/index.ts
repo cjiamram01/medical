@@ -25,7 +25,14 @@ const router = createRouter({
         { path: 'notifications', name: 'Notifications', component: () => import('@/views/NotificationsView.vue') },
         { path: 'stock-in',      name: 'StockIn',       component: () => import('@/views/StockInView.vue') },
         { path: 'users',         name: 'Users',         component: () => import('@/views/AdminCreateView.vue') },
-        { path: 'departments',   name: 'Departments',   component: () => import('@/views/DepartmentController.vue') }
+        { path: 'departments',   name: 'Departments',   component: () => import('@/views/DepartmentController.vue') },
+        { path: 'symptoms',      name: 'Symptoms',      component: () => import('@/views/SymptomView.vue') },
+        { path: 'migrate',       name: 'Migrate',       component: () => import('@/views/MigrateView.vue') },
+        { path: 'profile',             name: 'Profile',           component: () => import('@/views/ProfileView.vue') },
+        { path: 'reports/drug-expense', name: 'DrugExpenseReport', component: () => import('@/views/DrugExpenseReport.vue') },
+        { path: 'reports/opd',      name: 'OpdReport',      component: () => import('@/views/OPDReport.vue') },
+        { path: 'reports/stock-in', name: 'StockInReport', component: () => import('@/views/StockInReport.vue') },
+        { path: 'reports/adjust',   name: 'AdjustReport',  component: () => import('@/views/AdjustReport.vue') }
       ]
     },
     { path: '/:pathMatch(.*)*', redirect: '/' }

@@ -22,6 +22,8 @@ class NotificationsController {
         Response::success($stmt->fetchAll());
     }
 
+    
+
     public function store(): void {
         $body = $this->getBody();
         $required = ['drug_code', 'lot_number', 'qty'];
@@ -83,6 +85,40 @@ class NotificationsController {
         }
 
         Response::created(['new_stock' => $newStock], 'Stock updated successfully');
+    }
+
+    public function delete(int $id): void {
+        $stmt = $this->db->prepare("SELECT drug_code, lot_number, qty FROM notifications WHERE id = :id");
+        $stmt->execute([':id' => $id]);
+        $notification = $stmt->fetch();
+        if (!$notification) Response::notFound('Notification not found');
+
+        $this->db->beginTransaction();
+        try {
+            $this->db->prepare("DELETE FROM notifications WHERE id = :id")
+                ->execute([':id' => $id]);
+
+            // Restore qty in stock_in by lot_number
+            $this->db->prepare("
+                UPDATE stock_in
+                SET qty = qty + :qty
+                WHERE lot_number = :lot_number
+            ")->execute([':qty' => $notification['qty'], ':lot_number' => $notification['lot_number']]);
+
+            // Add qty back to drugs_store and update updated_date
+            $this->db->prepare("
+                UPDATE drugs_store
+                SET stock = stock + :qty, updated_date = NOW()
+                WHERE drug_code = :code
+            ")->execute([':qty' => $notification['qty'], ':code' => $notification['drug_code']]);
+
+            $this->db->commit();
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            Response::error('Failed to delete notification: ' . $e->getMessage(), 500);
+        }
+
+        Response::success(null, 'Notification deleted and stock restored');
     }
 
     private function getBody(): array {

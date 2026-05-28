@@ -32,6 +32,8 @@ require_once __DIR__ . '/controllers/SymtomGroupController.php';
 require_once __DIR__ . '/controllers/CaseAdjustController.php';
 require_once __DIR__ . '/controllers/StockInController.php';
 require_once __DIR__ . '/controllers/DepartmentController.php';
+require_once __DIR__ . '/controllers/DrugTypeController.php';
+require_once __DIR__ . '/controllers/ReportController.php';
 
 
 // ── Parse request ─────────────────────────────────────────────────────────────
@@ -51,6 +53,33 @@ $uri = rtrim($uri, '/') ?: '/';
 // ── Special routes (non-CRUD) ─────────────────────────────────────────────────
 if ($uri === '/users/login' && $method === 'POST') {
     (new UserController())->login();
+    exit();
+}
+
+if ($uri === '/users/by-username' && $method === 'GET') {
+    (new UserController())->showByUsername();
+    exit();
+}
+
+if (preg_match('#^/users/(\d+)/photo$#', $uri, $m) && $method === 'POST') {
+    (new UserController())->uploadPhoto((int)$m[1]);
+    exit();
+}
+
+if (preg_match('#^/uploads/(.+)$#', $uri, $m)) {
+    $file = __DIR__ . '/uploads/' . $m[1];
+    if (is_file($file)) {
+        header('Content-Type: ' . mime_content_type($file));
+        readfile($file);
+    } else {
+        http_response_code(404);
+        echo json_encode(['success' => false, 'message' => 'File not found']);
+    }
+    exit();
+}
+
+if (preg_match('#^/users/(\d+)/profile$#', $uri, $m) && $method === 'PUT') {
+    (new UserController())->updateProfile((int)$m[1]);
     exit();
 }
 
@@ -94,8 +123,43 @@ if ($uri === '/drugs/search' && $method === 'GET') {
     exit();
 }
 
+if ($uri === '/drugs/expire-day' && $method === 'GET') {
+    (new DrugsController())->getExpireDay();
+    exit();
+}
+
 if ($uri === '/departments/search' && $method === 'GET') {
     (new DepartmentController())->search();
+    exit();
+}
+
+if ($uri === '/drug-types/search' && $method === 'GET') {
+    (new DrugTypeController())->search();
+    exit();
+}
+
+if ($uri === '/drug-types/by-code' && $method === 'GET') {
+    (new DrugTypeController())->getByCode();
+    exit();
+}
+
+if ($uri === '/reports/drug-expense' && $method === 'GET') {
+    (new ReportController())->drugExpense();
+    exit();
+}
+
+if ($uri === '/reports/opd' && $method === 'GET') {
+    (new ReportController())->opd();
+    exit();
+}
+
+if ($uri === '/reports/stock-in' && $method === 'GET') {
+    (new ReportController())->stockIn();
+    exit();
+}
+
+if ($uri === '/reports/notifications' && $method === 'GET') {
+    (new ReportController())->notifications();
     exit();
 }
 
@@ -105,7 +169,7 @@ $routes = [
     '#^/drugs(/(\d+))?$#'         => ['DrugsController',         'index', 'show', 'update', 'destroy'],
     '#^/opd(/(\d+))?$#'           => ['OpdController',           'index', 'show', 'update', 'destroy'],
     '#^/suppliers(/(\d+))?$#'     => ['SuppliersController',     'index', 'show', 'update', 'destroy'],
-    '#^/notifications(/(\d+))?$#'    => ['NotificationsController',    'index', 'show', null,     null      ],
+    '#^/notifications(/(\d+))?$#'    => ['NotificationsController',    'index', 'show', null,     'delete'  ],
     '#^/opd-drug-trans(/(\d+))?$#'   => ['OpdDrugTransController',     'index', 'show', 'update', 'destroy'],
     '#^/reasons(/(\d+))?$#'           => ['ReasonController',           'index', 'show', 'update', 'destroy'],
     '#^/shift-types(/(\d+))?$#'      => ['ShiftTypeController',        'index', 'show', 'update', 'destroy'],
@@ -113,6 +177,7 @@ $routes = [
     '#^/case-adjusts(/(\d+))?$#'   => ['CaseAdjustController',        'index', 'show', 'update', 'destroy'],
     '#^/stock-in(/(\d+))?$#'       => ['StockInController',            'index', 'show', 'update', 'destroy'],
     '#^/departments(/(\d+))?$#'    => ['DepartmentController',         'index', 'show', 'update', 'destroy'],
+    '#^/drug-types(/(\d+))?$#'     => ['DrugTypeController',            'index', 'show', 'update', 'destroy'],
 ];
 
 foreach ($routes as $pattern => [$class, $listAction, $showAction, $updateAction, $deleteAction]) {

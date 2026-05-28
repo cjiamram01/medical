@@ -24,7 +24,9 @@
     { "name": "SymtomGroups",  "description": "Symptom group classifications" },
     { "name": "CaseAdjusts",  "description": "Case adjust reason codes (TH/EN)" },
     { "name": "StockIn",      "description": "Drug stock-in records" },
-    { "name": "Departments",  "description": "Hospital departments" }
+    { "name": "Departments",  "description": "Hospital departments" },
+    { "name": "DrugTypes",    "description": "Drug type classifications" },
+    { "name": "Reports",      "description": "Aggregated reports with filters and pagination" }
   ],
   "paths": {
     "/patients": {
@@ -428,6 +430,26 @@
         }
       }
     },
+    "/users/by-username": {
+      "get": {
+        "tags": ["User"],
+        "summary": "Search users by username",
+        "description": "Returns up to 20 users whose user_name matches the given query (partial LIKE search). Password is excluded from the response.",
+        "parameters": [
+          {
+            "name": "user_name",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Partial username to search for"
+          }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
     "/users/login": {
       "post": {
         "tags": ["User"],
@@ -443,6 +465,57 @@
         "responses": {
           "200": { "$ref": "#/components/responses/Success" },
           "401": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/users/{id}/photo": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "post": {
+        "tags": ["User"],
+        "summary": "Upload profile photo",
+        "description": "Accepts a multipart/form-data file (field name: photo). Saves to uploads/profiles/ and updates the user's photo_profile column. Max 2 MB. Allowed types: JPEG, PNG, WEBP, GIF.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["photo"],
+                "properties": {
+                  "photo": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Image file (JPEG, PNG, WEBP, GIF — max 2 MB)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/users/{id}/profile": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "put": {
+        "tags": ["User"],
+        "summary": "Update own profile (owner only)",
+        "description": "Allows the logged-in user to update their own staff_name, description, password, photo_profile, and department. Role, user_name, duty and certificate_no are not editable via this endpoint.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UserProfileInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "404": { "$ref": "#/components/responses/NotFound" }
         }
       }
     },
@@ -764,6 +837,18 @@
         }
       }
     },
+    "/notifications/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "delete": {
+        "tags": ["Notifications"],
+        "summary": "Delete a notification and restore stock",
+        "description": "Removes the adjustment record, restores qty to stock_in lot, and adds qty back to drugs_store.",
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
     "/stock-in/lots": {
       "get": {
         "tags": ["StockIn"],
@@ -899,6 +984,129 @@
       "get":    { "tags": ["Departments"], "summary": "Get department by ID",  "responses": { "200": { "$ref": "#/components/responses/Success" }, "404": { "$ref": "#/components/responses/NotFound" } } },
       "put":    { "tags": ["Departments"], "summary": "Update a department",   "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DepartmentInput" } } } }, "responses": { "200": { "$ref": "#/components/responses/Success" }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/NotFound" } } },
       "delete": { "tags": ["Departments"], "summary": "Delete a department",   "responses": { "200": { "$ref": "#/components/responses/Success" }, "404": { "$ref": "#/components/responses/NotFound" } } }
+    },
+    "/drug-types/search": {
+      "get": {
+        "tags": ["DrugTypes"],
+        "summary": "Search drug types for autocomplete",
+        "parameters": [
+          { "name": "q", "in": "query", "required": true, "schema": { "type": "string" }, "description": "Search term matched against code and drug_type" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching drug types (max 30)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/DrugTypeSearchResult" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/drug-types": {
+      "get": {
+        "tags": ["DrugTypes"],
+        "summary": "List all drug types",
+        "parameters": [
+          { "name": "page",   "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit",  "in": "query", "schema": { "type": "integer", "default": 20 } },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Filter by code or drug_type" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/PaginatedSuccess" }
+        }
+      },
+      "post": {
+        "tags": ["DrugTypes"],
+        "summary": "Create a drug type",
+        "description": "`drug_type` is required. `code` is auto-generated as `DT-XXXXXX` if omitted.",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DrugTypeInput" } } }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/drug-types/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get":    { "tags": ["DrugTypes"], "summary": "Get drug type by ID",  "responses": { "200": { "$ref": "#/components/responses/Success" }, "404": { "$ref": "#/components/responses/NotFound" } } },
+      "put":    { "tags": ["DrugTypes"], "summary": "Update a drug type",   "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DrugTypeInput" } } } }, "responses": { "200": { "$ref": "#/components/responses/Success" }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/NotFound" } } },
+      "delete": { "tags": ["DrugTypes"], "summary": "Delete a drug type",   "responses": { "200": { "$ref": "#/components/responses/Success" }, "404": { "$ref": "#/components/responses/NotFound" } } }
+    },
+
+    "/reports/drug-expense": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Drug expense report — drugs dispensed per OPD visit",
+        "parameters": [
+          { "name": "page",      "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit",     "in": "query", "schema": { "type": "integer", "default": 20 } },
+          { "name": "date_from", "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Filter from date (created_date)" },
+          { "name": "date_to",   "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Filter to date (created_date)" },
+          { "name": "drug_code", "in": "query", "schema": { "type": "string" } },
+          { "name": "drug_type", "in": "query", "schema": { "type": "string" }, "description": "Drug type code" }
+        ],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+
+    "/reports/opd": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "OPD visit report — visits with department, shift, symptom group",
+        "parameters": [
+          { "name": "page",          "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit",         "in": "query", "schema": { "type": "integer", "default": 20 } },
+          { "name": "date_from",     "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Filter from admiss_date" },
+          { "name": "date_to",       "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Filter to admiss_date" },
+          { "name": "department",    "in": "query", "schema": { "type": "string" }, "description": "Department code" },
+          { "name": "shift_type",    "in": "query", "schema": { "type": "string" }, "description": "Shift type code" },
+          { "name": "symtomp_group", "in": "query", "schema": { "type": "string" }, "description": "Symptom group code" }
+        ],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+
+    "/reports/stock-in": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Stock-in report — received stock with supplier and drug type",
+        "parameters": [
+          { "name": "page",      "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit",     "in": "query", "schema": { "type": "integer", "default": 20 } },
+          { "name": "date_from", "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Filter from received_date" },
+          { "name": "date_to",   "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Filter to received_date" },
+          { "name": "drug_code", "in": "query", "schema": { "type": "string" } },
+          { "name": "supplier",  "in": "query", "schema": { "type": "string" }, "description": "Supplier code" }
+        ],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+
+    "/reports/notifications": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Notifications report — stock adjustments with drug type and reason",
+        "parameters": [
+          { "name": "page",      "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit",     "in": "query", "schema": { "type": "integer", "default": 20 } },
+          { "name": "date_from", "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Filter from created_date" },
+          { "name": "date_to",   "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Filter to created_date" },
+          { "name": "drug_code", "in": "query", "schema": { "type": "string" } },
+          { "name": "reason",    "in": "query", "schema": { "type": "string" }, "description": "Case adjust reason code" }
+        ],
+        "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
     }
   },
   "components": {
@@ -1006,7 +1214,8 @@
           "unit":      { "type": "string" },
           "min_stock": { "type": "integer" },
           "stock":     { "type": "integer" },
-          "bar_code":  { "type": "string" }
+          "bar_code":  { "type": "string" },
+          "expire_day":{ "type": "integer" }
         }
       },
       "OpdInput": {
@@ -1030,6 +1239,8 @@
           "is_issue":      { "type": "boolean" },
           "issue_start":   { "type": "string", "format": "date-time" },
           "issue_end":     { "type": "string", "format": "date-time" },
+          "symptom":{"type":"string"},
+          "suggestion":{"type":"string"},
           "drugs": {
             "type": "array",
             "description": "Drugs to dispense in this visit",
@@ -1095,6 +1306,16 @@
           "duty":            { "type": "string", "description": "User's duty or responsibilities" }
         }
       },
+      "UserProfileInput": {
+        "type": "object",
+        "properties": {
+          "staff_name":    { "type": "string", "description": "Display name" },
+          "description":   { "type": "string", "description": "Bio or notes" },
+          "password":      { "type": "string", "format": "password", "description": "New password (omit to keep current)" },
+          "photo_profile": { "type": "string", "description": "Profile photo URL or base64" },
+          "department":    { "type": "string", "description": "Department the user belongs to" }
+        }
+      },
       "UserLoginInput": {
         "type": "object",
         "required": ["user_name", "password"],
@@ -1155,7 +1376,9 @@
         "properties": {
           "code":    { "type": "string", "maxLength": 20 },
           "name_th": { "type": "string", "maxLength": 200 },
-          "name_en": { "type": "string", "maxLength": 200 }
+          "name_en": { "type": "string", "maxLength": 200 },
+          "description": { "type": "string", "maxLength": 500 },
+          "status": { "type": "string", "enum": ["active", "inactive"], "description": "Status of the symptom group" }
         }
       },
       "CaseAdjustInput": {
@@ -1182,7 +1405,9 @@
           "code":    { "type": "string" },
           "name":    { "type": "string", "description": "CONCAT(name_th, ' / ', name_en) — name_en omitted if NULL" },
           "name_th": { "type": "string" },
-          "name_en": { "type": "string", "nullable": true }
+          "name_en": { "type": "string", "nullable": true },
+          "description": { "type": "string" },
+          "status": { "type": "string" }
         }
       },
       "StockInInput": {
@@ -1192,7 +1417,8 @@
           "drug_code":    { "type": "string",  "maxLength": 20 },
           "qty":          { "type": "integer", "minimum": 1, "description": "Quantity received into stock" },
           "supplier":     { "type": "string",  "maxLength": 20, "nullable": true },
-          "created_date": { "type": "string",  "format": "date-time", "description": "Defaults to current datetime if omitted" }
+          "created_date": { "type": "string",  "format": "date-time", "description": "Defaults to current datetime if omitted" },
+          "received_date": { "type": "string",  "format": "date-time", "description": "Date when the stock was received; defaults to current datetime if omitted" }
         }
       },
       "DepartmentInput": {
@@ -1209,6 +1435,22 @@
           "id":              { "type": "integer" },
           "code":            { "type": "string" },
           "department_name": { "type": "string" }
+        }
+      },
+      "DrugTypeInput": {
+        "type": "object",
+        "required": ["drug_type"],
+        "properties": {
+          "code":      { "type": "string", "maxLength": 10, "description": "Auto-generated as DT-XXXXXX if omitted" },
+          "drug_type": { "type": "string", "maxLength": 200 }
+        }
+      },
+      "DrugTypeSearchResult": {
+        "type": "object",
+        "properties": {
+          "id":        { "type": "integer" },
+          "code":      { "type": "string" },
+          "drug_type": { "type": "string" }
         }
       }
     }

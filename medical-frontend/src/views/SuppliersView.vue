@@ -20,6 +20,7 @@
         <table>
           <thead>
             <tr>
+              <th><span class="label-th">#</span></th>
               <th><span class="label-th">รหัส</span></th>
               <th><span class="label-th">ชื่อบริษัท</span></th>
               <th><span class="label-th">จังหวัด</span></th>
@@ -29,9 +30,10 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-if="loading"><td colspan="6" class="empty-state"><p>Loading...</p></td></tr>
-            <tr v-else-if="items.length === 0"><td colspan="6"><div class="empty-state"><div class="empty-icon">🚚</div><p>No suppliers found</p></div></td></tr>
-            <tr v-for="s in items" :key="s.id">
+            <tr v-if="loading"><td colspan="7" class="empty-state"><p>Loading...</p></td></tr>
+            <tr v-else-if="items.length === 0"><td colspan="7"><div class="empty-state"><div class="empty-icon">🚚</div><p>No suppliers found</p></div></td></tr>
+            <tr v-for="(s, i) in items" :key="s.id">
+              <td><span class="row-index">{{ (page - 1) * 15 + i + 1 }}</span></td>
               <td><code class="mono-tag">{{ s.code }}</code></td>
               <td><strong>{{ s.supplier_name }}</strong><div style="font-size:.75rem;color:var(--text-muted)">{{ s.district }}</div></td>
               <td>{{ s.province || '—' }}</td>
@@ -161,6 +163,7 @@ onMounted(load)
 </script>
 
 <style scoped>
+.row-index{font-size:.75rem;color:var(--text-muted);font-weight:600}
 .mono-tag{font-family:var(--font-mono);font-size:.78rem;background:var(--blue-50);padding:2px 6px;border-radius:4px;color:var(--blue-700)}
 .action-btns{display:flex;gap:6px}
 .table-footer{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-top:1px solid var(--border)}

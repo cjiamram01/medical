@@ -13,245 +13,232 @@
 
     <form v-else @submit.prevent="save">
 
-      <div class="two-pane">
+      <div class="single-col">
 
-        <!-- ── LEFT PANE ──────────────────────────────────────────────────────── -->
-        <div class="pane">
-
-          <!-- Visit Info -->
-          <div class="card form-section">
-            <h3 class="section-title">Visit Information <span class="section-title-th">ข้อมูลการเข้ารับบริการ</span></h3>
-            <div class="grid-2">
-              <div class="form-group">
-                <label class="form-label"><span class="label-en">Patient Code</span><span class="label-th">รหัสผู้ป่วย</span> <span class="required">*</span></label>
-                <div class="autocomplete-wrap" ref="acWrap">
-                  <div class="ac-input-row">
-                    <input
-                      v-model="patientQuery"
-                      class="form-control"
-                      placeholder="Type name or code to search..."
-                      autocomplete="off"
-                      @input="onPatientInput"
-                      @keydown.down.prevent="acMove(1)"
-                      @keydown.up.prevent="acMove(-1)"
-                      @keydown.enter.prevent="acConfirm"
-                      @keydown.escape="acClose"
-                      @focus="acOpen"
-                    />
-                    <button
-                      v-if="form.patient_code"
-                      type="button"
-                      class="ac-clear-btn"
-                      title="Clear"
-                      @click="acClear"
-                    >✕</button>
-                  </div>
-                  <div v-if="form.patient_code" class="ac-selected-badge">
-                    ✔ {{ form.patient_code }}
-                  </div>
-                  <ul v-if="acResults.length && acVisible" class="ac-dropdown">
-                    <li
-                      v-for="(r, i) in acResults"
-                      :key="r.code"
-                      class="ac-item"
-                      :class="{ 'ac-item--active': i === acIndex }"
-                      @mousedown.prevent="acSelect(r)"
-                    >
-                      <span class="ac-code">{{ r.code }}</span>
-                      <span class="ac-name">{{ r.patient }}</span>
-                    </li>
-                  </ul>
-                  <div v-else-if="acSearching" class="ac-status">Searching…</div>
-                  <div v-else-if="acNoResult" class="ac-status">No patients found</div>
-                  <input type="hidden" :value="form.patient_code" required />
+        <!-- Visit Info -->
+        <div class="card form-section">
+          <h3 class="section-title">Visit Information <span class="section-title-th">ข้อมูลการเข้ารับบริการ</span></h3>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label"><span class="label-en">Patient Code</span><span class="label-th">รหัสผู้ป่วย</span> <span class="required">*</span></label>
+              <div class="autocomplete-wrap" ref="acWrap">
+                <div class="ac-input-row">
+                  <input
+                    v-model="patientQuery"
+                    class="form-control"
+                    placeholder="Type name or code to search..."
+                    autocomplete="off"
+                    @input="onPatientInput"
+                    @keydown.down.prevent="acMove(1)"
+                    @keydown.up.prevent="acMove(-1)"
+                    @keydown.enter.prevent="acConfirm"
+                    @keydown.escape="acClose"
+                    @focus="acOpen"
+                  />
+                  <button v-if="form.patient_code" type="button" class="ac-clear-btn" title="Clear" @click="acClear">✕</button>
                 </div>
-              </div>
-              <div class="form-group">
-                <label class="form-label"><span class="label-en">Admission Date</span><span class="label-th">วันที่เข้ารับบริการ</span> <span class="required">*</span></label>
-                <input v-model="form.admiss_date" type="date" class="form-control" required />
-              </div>
-              <div class="form-group">
-                <label class="form-label"><span class="label-en">Admission Time</span><span class="label-th">เวลาเข้ารับบริการ</span></label>
-                <input v-model="form.admiss_time" type="time" class="form-control" />
-              </div>
-              <div class="form-group">
-                <label class="form-label"><span class="label-en">Shift Type</span><span class="label-th">ประเภทกะ</span></label>
-                <select v-model="form.shift_type" class="form-control">
-                  <option value="">— Select —</option>
-                  <option value="S01">เช้า (Day Shift)</option>
-                  <option value="S02">ดึก (Night Shift)</option>
-                  <option value="S03">ล่วงเวลา (OT)</option>
-                </select>
+                <div v-if="form.patient_code" class="ac-selected-badge">✔ {{ form.patient_code }}</div>
+                <ul v-if="acResults.length && acVisible" class="ac-dropdown">
+                  <li
+                    v-for="(r, i) in acResults"
+                    :key="r.code"
+                    class="ac-item"
+                    :class="{ 'ac-item--active': i === acIndex }"
+                    @mousedown.prevent="acSelect(r)"
+                  >
+                    <span class="ac-code">{{ r.code }}</span>
+                    <span class="ac-name">{{ r.patient }}</span>
+                  </li>
+                </ul>
+                <div v-else-if="acSearching" class="ac-status">Searching…</div>
+                <div v-else-if="acNoResult" class="ac-status">No patients found</div>
+                <input type="hidden" :value="form.patient_code" required />
               </div>
             </div>
             <div class="form-group">
-              <label class="form-label"><span class="label-en">Reason for Visit</span><span class="label-th">สาเหตุการเข้ารับบริการ</span></label>
-              <select v-model="form.reason" class="form-control">
-                <option value="">— Select reason —</option>
-                <option v-for="r in reasons" :key="r.code" :value="r.code">
-                  {{ r.code }} — {{ r.reason_name }}
-                </option>
+              <label class="form-label"><span class="label-en">Admission Date</span><span class="label-th">วันที่เข้ารับบริการ</span> <span class="required">*</span></label>
+              <input v-model="form.admiss_date" type="date" class="form-control" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label"><span class="label-en">Admission Time</span><span class="label-th">เวลาเข้ารับบริการ</span></label>
+              <input v-model="form.admiss_time" type="time" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label class="form-label"><span class="label-en">Shift Type</span><span class="label-th">ประเภทกะ</span></label>
+              <select v-model="form.shift_type" class="form-control">
+                <option value="">— Select —</option>
+                <option value="S01">เช้า (Day Shift)</option>
+                <option value="S02">ดึก (Night Shift)</option>
+                <option value="S03">ล่วงเวลา (OT)</option>
               </select>
             </div>
           </div>
+          <div class="form-group">
+            <label class="form-label"><span class="label-en">Reason for Visit</span><span class="label-th">สาเหตุการเข้ารับบริการ</span></label>
+            <select v-model="form.reason" class="form-control">
+              <option value="">— Select reason —</option>
+              <option v-for="r in reasons" :key="r.code" :value="r.code">
+                {{ r.code }} — {{ r.reason_name }}
+              </option>
+            </select>
+          </div>
+        </div>
 
-          <!-- Vitals -->
-          <div class="card form-section">
-            <h3 class="section-title">Vitals <span class="section-title-th">สัญญาณชีพ</span></h3>
-            <div class="grid-3">
-              <div class="form-group">
-                <label class="form-label"><span class="label-en">Blood Pressure <span class="label-unit">(mmHg)</span></span><span class="label-th">ความดันโลหิต</span></label>
-                <input v-model.number="form.bp" type="number" min="0" class="form-control" placeholder="120" />
-              </div>
-              <div class="form-group">
-                <label class="form-label"><span class="label-en">Temperature <span class="label-unit">(°C)</span></span><span class="label-th">อุณหภูมิ</span></label>
-                <input v-model.number="form.temperature" type="number" step="0.1" min="0" class="form-control" placeholder="37.0" />
-              </div>
-              <div class="form-group">
-                <label class="form-label"><span class="label-en">Pulse <span class="label-unit">(bpm)</span></span><span class="label-th">ชีพจร</span></label>
-                <input v-model.number="form.pulse" type="number" min="0" class="form-control" placeholder="80" />
-              </div>
+        <!-- Vitals -->
+        <div class="card form-section">
+          <h3 class="section-title">Vitals <span class="section-title-th">สัญญาณชีพ</span></h3>
+          <div class="grid-3">
+            <div class="form-group">
+              <label class="form-label"><span class="label-en">Blood Pressure <span class="label-unit">(mmHg)</span></span><span class="label-th">ความดันโลหิต</span></label>
+              <input v-model.number="form.bp" type="number" min="0" class="form-control" placeholder="120" />
+            </div>
+            <div class="form-group">
+              <label class="form-label"><span class="label-en">Temperature <span class="label-unit">(°C)</span></span><span class="label-th">อุณหภูมิ</span></label>
+              <input v-model.number="form.temperature" type="number" step="0.1" min="0" class="form-control" placeholder="37.0" />
+            </div>
+            <div class="form-group">
+              <label class="form-label"><span class="label-en">Pulse <span class="label-unit">(bpm)</span></span><span class="label-th">ชีพจร</span></label>
+              <input v-model.number="form.pulse" type="number" min="0" class="form-control" placeholder="80" />
             </div>
           </div>
+        </div>
 
-          <!-- Symptoms -->
-          <div class="card form-section">
-            <h3 class="section-title">Symptoms <span class="section-title-th">อาการ</span></h3>
-            <div class="grid-2">
-              <div class="form-group">
-                <label class="form-label"><span class="label-en">Symptom Group</span><span class="label-th">กลุ่มอาการ</span></label>
-                <div class="autocomplete-wrap" ref="sgWrap">
-                  <div class="ac-input-row">
-                    <input
-                      v-model="sgFilter"
-                      class="form-control"
-                      :placeholder="form.symtomp_group ? sgSelectedLabel : '— Select symptom group —'"
-                      autocomplete="off"
-                      @focus="sgOpen = true"
-                      @input="sgOpen = true"
-                      @keydown.escape="sgOpen = false"
-                    />
-                    <button v-if="form.symtomp_group" type="button" class="ac-clear-btn" @click="sgClear">✕</button>
-                  </div>
-                  <ul v-if="sgOpen && sgFiltered.length" class="ac-dropdown">
-                    <li
-                      v-for="g in sgFiltered"
-                      :key="g.code"
-                      class="ac-item"
-                      @mousedown.prevent="sgPick(g)"
-                    >
-                      <span class="ac-code">{{ g.code }}</span>
-                      <span class="ac-name">{{ g.name }}</span>
-                    </li>
-                  </ul>
-                  <div v-else-if="sgOpen && sgFilter && !sgFiltered.length" class="ac-status">No results</div>
-                </div>
-              </div>
-              <div class="form-group">
-                <label class="form-label"><span class="label-en">Symptom Type</span><span class="label-th">ประเภทการเจ็บป่วย</span></label>
-                <select v-model="form.symtomp_type" class="form-control">
-                  <option value="">— Select —</option>
-                  <option value="T01">นอกเวลาทำงาน</option>
-                  <option value="T02">ในเวลาทำงาน</option>
-                  <option value="T03">อุบัติเหตุ</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-        </div><!-- /pane left -->
-
-        <!-- ── RIGHT PANE ─────────────────────────────────────────────────────── -->
-        <div class="pane">
-
-          <!-- Transfer -->
-          <div class="card form-section">
-            <h3 class="section-title">Transfer <span class="section-title-th">การส่งต่อ</span></h3>
-            <div class="toggle-row">
-              <label class="toggle-label">
-                <input type="checkbox" v-model="form.is_transfer" class="toggle-check" />
-                <span class="toggle-box"></span>
-                <span class="label-en">Patient transferred to another hospital</span><span class="label-th">ส่งต่อผู้ป่วยไปยังโรงพยาบาลอื่น</span>
-              </label>
-            </div>
-            <div v-if="form.is_transfer" class="form-group" style="margin-top:14px">
-              <label class="form-label"><span class="label-en">Hospital Name</span><span class="label-th">ชื่อโรงพยาบาล</span></label>
-              <input v-model="form.hospital" class="form-control" placeholder="ชื่อโรงพยาบาลที่ส่งต่อ" />
-            </div>
-          </div>
-
-          <!-- Sick Leave -->
-          <div class="card form-section">
-            <h3 class="section-title">Sick Leave <span class="section-title-th">ใบรับรองแพทย์</span></h3>
-            <div class="toggle-row">
-              <label class="toggle-label">
-                <input type="checkbox" v-model="form.is_issue" class="toggle-check" />
-                <span class="toggle-box"></span>
-                <span class="label-en">Issue sick leave certificate</span><span class="label-th">ออกใบรับรองแพทย์</span>
-              </label>
-            </div>
-            <div v-if="form.is_issue" class="grid-2" style="margin-top:14px">
-              <div class="form-group">
-                <label class="form-label"><span class="label-en">Issue Start</span><span class="label-th">วันที่เริ่มหยุด</span></label>
-                <input v-model="form.issue_start" type="datetime-local" class="form-control" />
-              </div>
-              <div class="form-group">
-                <label class="form-label"><span class="label-en">Issue End</span><span class="label-th">วันที่สิ้นสุด</span></label>
-                <input v-model="form.issue_end" type="datetime-local" class="form-control" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Drug Dispensing -->
-          <div class="card form-section">
-            <div class="section-header-row">
-              <h3 class="section-title" style="margin-bottom:0">💊 Dispense Drugs <span class="section-title-th">จ่ายยา</span></h3>
-              <button type="button" class="btn btn-secondary btn-sm" @click="addDrug">+ Add Row</button>
-            </div>
-
-            <div v-if="form.drugs!.length === 0" class="drug-empty">No drugs added yet.</div>
-
-            <div v-for="(drug, i) in form.drugs" :key="i" class="drug-row">
-              <span class="drug-index">{{ i + 1 }}</span>
-              <div class="autocomplete-wrap drug-ac" :ref="(el) => { if (el) drugWraps[i] = el as any }">
+        <!-- Symptoms -->
+        <div class="card form-section">
+          <h3 class="section-title">Symptoms <span class="section-title-th">อาการ</span></h3>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label"><span class="label-en">Symptom Group</span><span class="label-th">กลุ่มอาการ</span></label>
+              <div class="autocomplete-wrap" ref="sgWrap">
                 <div class="ac-input-row">
                   <input
-                    v-model="drugQueries[i]"
+                    v-model="sgFilter"
                     class="form-control"
-                    placeholder="Drug code or name..."
+                    :placeholder="form.symtomp_group ? sgSelectedLabel : '— Select symptom group —'"
                     autocomplete="off"
-                    @input="onDrugInput(i)"
-                    @keydown.down.prevent="drugMove(i, 1)"
-                    @keydown.up.prevent="drugMove(i, -1)"
-                    @keydown.enter.prevent="drugConfirm(i)"
-                    @keydown.escape="drugVisible[i] = false"
+                    @focus="sgOpen = true"
+                    @input="sgOpen = true"
+                    @keydown.escape="sgOpen = false"
                   />
-                  <button v-if="drug.drug_code" type="button" class="ac-clear-btn" @click="drugClear(i)">✕</button>
+                  <button v-if="form.symtomp_group" type="button" class="ac-clear-btn" @click="sgClear">✕</button>
                 </div>
-                <ul v-if="drugVisible[i] && drugResults[i]?.length" class="ac-dropdown">
-                  <li
-                    v-for="(r, j) in drugResults[i]"
-                    :key="r.drug_code"
-                    class="ac-item"
-                    :class="{ 'ac-item--active': j === drugNavIndex[i] }"
-                    @mousedown.prevent="drugSelect(i, r)"
-                  >
-                    <span class="ac-code">{{ r.drug_code }}</span>
-                    <span class="ac-name">{{ r.drug_name }}</span>
-                    <span class="ac-stock">Stk: {{ r.stock }}</span>
+                <ul v-if="sgOpen && sgFiltered.length" class="ac-dropdown">
+                  <li v-for="g in sgFiltered" :key="g.code" class="ac-item" @mousedown.prevent="sgPick(g)">
+                    <span class="ac-code">{{ g.code }}</span>
+                    <span class="ac-name">{{ g.name }}</span>
                   </li>
                 </ul>
-                <div v-else-if="drugSearching[i]" class="ac-status">Searching…</div>
-                <div v-else-if="drugNoResult[i]" class="ac-status">No drugs found</div>
+                <div v-else-if="sgOpen && sgFilter && !sgFiltered.length" class="ac-status">No results</div>
               </div>
-              <input v-model.number="drug.quantity" type="number" min="1" class="form-control drug-qty" placeholder="Qty" />
-              <button type="button" class="btn btn-danger btn-sm btn-icon" @click="removeDrug(i)">✕</button>
+            </div>
+            <div class="form-group">
+              <label class="form-label"><span class="label-en">Symptom Type</span><span class="label-th">ประเภทการเจ็บป่วย</span></label>
+              <select v-model="form.symtomp_type" class="form-control">
+                <option value="">— Select —</option>
+                <option value="T01">นอกเวลาทำงาน</option>
+                <option value="T02">ในเวลาทำงาน</option>
+                <option value="T03">อุบัติเหตุ</option>
+              </select>
             </div>
           </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label"><span class="label-en">Symptom Detail</span><span class="label-th">อาการ / รายละเอียด</span></label>
+              <textarea v-model="form.symptom" class="form-control" rows="3" placeholder="ระบุอาการเบื้องต้น..." />
+            </div>
+            <div class="form-group">
+              <label class="form-label"><span class="label-en">Suggestion</span><span class="label-th">คำแนะนำ / การรักษา</span></label>
+              <textarea v-model="form.suggestion" class="form-control" rows="3" placeholder="คำแนะนำสำหรับผู้ป่วย..." />
+            </div>
+          </div>
+        </div>
 
-        </div><!-- /pane right -->
+        <!-- Transfer -->
+        <div class="card form-section">
+          <h3 class="section-title">Transfer <span class="section-title-th">การส่งต่อ</span></h3>
+          <div class="toggle-row">
+            <label class="toggle-label">
+              <input type="checkbox" v-model="form.is_transfer" class="toggle-check" />
+              <span class="toggle-box"></span>
+              <span class="label-en">Patient transferred to another hospital</span><span class="label-th">ส่งต่อผู้ป่วยไปยังโรงพยาบาลอื่น</span>
+            </label>
+          </div>
+          <div v-if="form.is_transfer" class="form-group" style="margin-top:14px">
+            <label class="form-label"><span class="label-en">Hospital Name</span><span class="label-th">ชื่อโรงพยาบาล</span></label>
+            <input v-model="form.hospital" class="form-control" placeholder="ชื่อโรงพยาบาลที่ส่งต่อ" />
+          </div>
+        </div>
 
-      </div><!-- /two-pane -->
+        <!-- Sick Leave -->
+        <div class="card form-section">
+          <h3 class="section-title">Sick Leave <span class="section-title-th">ใบรับรองแพทย์</span></h3>
+          <div class="toggle-row">
+            <label class="toggle-label">
+              <input type="checkbox" v-model="form.is_issue" class="toggle-check" />
+              <span class="toggle-box"></span>
+              <span class="label-en">Issue sick leave certificate</span><span class="label-th">ออกใบรับรองแพทย์</span>
+            </label>
+          </div>
+          <div v-if="form.is_issue" class="grid-2" style="margin-top:14px">
+            <div class="form-group">
+              <label class="form-label"><span class="label-en">Issue Start</span><span class="label-th">วันที่เริ่มหยุด</span></label>
+              <input v-model="form.issue_start" type="datetime-local" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label class="form-label"><span class="label-en">Issue End</span><span class="label-th">วันที่สิ้นสุด</span></label>
+              <input v-model="form.issue_end" type="datetime-local" class="form-control" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Drug Dispensing -->
+        <div class="card form-section">
+          <div class="section-header-row">
+            <h3 class="section-title" style="margin-bottom:0">💊 Dispense Drugs <span class="section-title-th">จ่ายยา</span></h3>
+            <button type="button" class="btn btn-secondary btn-sm" @click="addDrug">+ Add Row</button>
+          </div>
+
+          <div v-if="form.drugs!.length === 0" class="drug-empty">No drugs added yet.</div>
+
+          <div v-for="(drug, i) in form.drugs" :key="i" class="drug-row">
+            <span class="drug-index">{{ i + 1 }}</span>
+            <div class="autocomplete-wrap drug-ac" :ref="(el) => { if (el) drugWraps[i] = el as any }">
+              <div class="ac-input-row">
+                <input
+                  v-model="drugQueries[i]"
+                  class="form-control"
+                  placeholder="Drug code or name..."
+                  autocomplete="off"
+                  @input="onDrugInput(i)"
+                  @keydown.down.prevent="drugMove(i, 1)"
+                  @keydown.up.prevent="drugMove(i, -1)"
+                  @keydown.enter.prevent="drugConfirm(i)"
+                  @keydown.escape="drugVisible[i] = false"
+                />
+                <button v-if="drug.drug_code" type="button" class="ac-clear-btn" @click="drugClear(i)">✕</button>
+              </div>
+              <ul v-if="drugVisible[i] && drugResults[i]?.length" class="ac-dropdown">
+                <li
+                  v-for="(r, j) in drugResults[i]"
+                  :key="r.drug_code"
+                  class="ac-item"
+                  :class="{ 'ac-item--active': j === drugNavIndex[i] }"
+                  @mousedown.prevent="drugSelect(i, r)"
+                >
+                  <span class="ac-code">{{ r.drug_code }}</span>
+                  <span class="ac-name">{{ r.drug_name }}</span>
+                  <span class="ac-stock">Stk: {{ r.stock }}</span>
+                </li>
+              </ul>
+              <div v-else-if="drugSearching[i]" class="ac-status">Searching…</div>
+              <div v-else-if="drugNoResult[i]" class="ac-status">No drugs found</div>
+            </div>
+            <input v-model.number="drug.quantity" type="number" min="1" class="form-control drug-qty" placeholder="Qty" />
+            <button type="button" class="btn btn-danger btn-sm btn-icon" @click="removeDrug(i)">✕</button>
+          </div>
+        </div>
+
+      </div><!-- /single-col -->
 
       <!-- ── Error & Actions ────────────────────────────────────────────────── -->
       <div v-if="error" class="alert alert-error">{{ error }}</div>
@@ -488,12 +475,12 @@ function initDrugRow() {
 const defaultForm = (): OpdInput => ({
   patient_code:  '',
   admiss_date:   new Date().toISOString().split('T')[0],
-  admiss_time:   '',
+  admiss_time:   new Date().toTimeString().slice(0, 5),
   shift_type:    '',
   reason:        '',
-  bp:            undefined,
-  temperature:   undefined,
-  pulse:         undefined,
+  bp:            120,
+  temperature:   37,
+  pulse:         90,
   symtomp_group: '',
   symtomp_type:  '',
   is_transfer:   false,
@@ -501,6 +488,8 @@ const defaultForm = (): OpdInput => ({
   is_issue:      false,
   issue_start:   '',
   issue_end:     '',
+  symptom:'',
+  suggestion:'',
   drugs:         [],
 })
 
@@ -528,6 +517,9 @@ async function load() {
   try {
     const res = await api.get(`${config.api_route}/opd/${routeId.value}`)
     const d   = res.data.data
+    patientQuery.value = d.patient_code
+      ? `${d.patient_code}${d.patient_name ? ' — ' + d.patient_name : ''}`
+      : ''
     form.value = {
       patient_code:  d.patient_code  ?? '',
       admiss_date:   d.admiss_date   ?? '',
@@ -539,11 +531,13 @@ async function load() {
       pulse:         d.pulse         ?? undefined,
       symtomp_group: d.symtomp_group ?? '',
       symtomp_type:  d.symtomp_type  ?? '',
-      is_transfer:   !!d.is_transfer,
+      is_transfer:   d.is_transfer ?? false,
       hospital:      d.hospital      ?? '',
-      is_issue:      !!d.is_issue,
+      is_issue:      d.is_issue ?? false,
       issue_start:   d.issue_start ? d.issue_start.slice(0, 16) : '',
       issue_end:     d.issue_end   ? d.issue_end.slice(0, 16)   : '',
+      symptom:       d.symptom     ?? '',
+      suggestion:    d.suggestion  ?? '',
       drugs:         d.drugs       ?? [],
     }
     const drugs = d.drugs ?? []
@@ -563,6 +557,8 @@ async function load() {
 
 async function save() {
   error.value = ''
+  if (form.value.is_transfer == null || (form.value.is_transfer as unknown) === '') form.value.is_transfer = false
+  if (form.value.is_issue    == null || (form.value.is_issue    as unknown) === '') form.value.is_issue    = false
   if (!form.value.patient_code || !form.value.admiss_date) {
     error.value = 'Patient code and admission date are required'
     return
@@ -573,7 +569,13 @@ async function save() {
     ...form.value,
     patient_code: patientQuery.value.split(' — ')[0].trim(),
     drugs: filteredDrugs.length ? filteredDrugs : undefined,
+    is_transfer: (form.value.is_transfer == null || (form.value.is_transfer as unknown) === '') ? 0 : form.value.is_transfer,
+    is_issue:    (form.value.is_issue    == null || (form.value.is_issue    as unknown) === '') ? 0 : form.value.is_issue,
   }
+
+
+
+  console.log(JSON.stringify(payload));
 
   saving.value = true
   try {
@@ -607,6 +609,9 @@ onMounted(() => { load(); loadReasons(); loadSymtomGroups() })
 .form-section {
   margin-bottom: 20px;
   padding: 24px;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid var(--border);
 }
 
 .section-title {
@@ -634,6 +639,8 @@ onMounted(() => { load(); loadReasons(); loadSymtomGroups() })
 }
 
 .required { color: #ef4444; }
+
+textarea.form-control { resize: vertical; min-height: 72px; line-height: 1.5; }
 
 .toggle-row { display: flex; align-items: center; }
 .toggle-label {
@@ -812,22 +819,8 @@ onMounted(() => { load(); loadReasons(); loadSymtomGroups() })
   font-size: .8rem;
 }
 
-/* ── Two-pane layout ──────────────────────────────────────────────────────── */
-.two-pane {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 20px;
-  align-items: start;
-}
-
-.pane {
+.single-col {
   display: flex;
   flex-direction: column;
-}
-
-@media (max-width: 900px) {
-  .two-pane {
-    grid-template-columns: 1fr;
-  }
 }
 </style>
