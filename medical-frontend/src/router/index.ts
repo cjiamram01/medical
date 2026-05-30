@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory('/medical/'),
   routes: [
     {
       path: '/login',
@@ -32,7 +32,8 @@ const router = createRouter({
         { path: 'reports/drug-expense', name: 'DrugExpenseReport', component: () => import('@/views/DrugExpenseReport.vue') },
         { path: 'reports/opd',      name: 'OpdReport',      component: () => import('@/views/OPDReport.vue') },
         { path: 'reports/stock-in', name: 'StockInReport', component: () => import('@/views/StockInReport.vue') },
-        { path: 'reports/adjust',   name: 'AdjustReport',  component: () => import('@/views/AdjustReport.vue') }
+        { path: 'reports/adjust',   name: 'AdjustReport',  component: () => import('@/views/AdjustReport.vue') },
+        { path: 'company',           name: 'Company',       component: () => import('@/views/CompanyView.vue') }
       ]
     },
     { path: '/:pathMatch(.*)*', redirect: '/' }

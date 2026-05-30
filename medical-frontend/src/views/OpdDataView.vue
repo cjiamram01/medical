@@ -189,53 +189,50 @@
               <input v-model="form.issue_end" type="datetime-local" class="form-control" />
             </div>
           </div>
+          <div class="form-group" style="margin-top:14px">
+            <label class="form-label"><span class="label-en">Charge</span><span class="label-th">ค่าบริการ</span></label>
+            <input
+              v-model.number="form.charge"
+              type="number"
+              min="0"
+              step="0.01"
+              class="form-control"
+              placeholder="0.00"
+            />
+          </div>
         </div>
 
         <!-- Drug Dispensing -->
         <div class="card form-section">
           <div class="section-header-row">
             <h3 class="section-title" style="margin-bottom:0">💊 Dispense Drugs <span class="section-title-th">จ่ายยา</span></h3>
-            <button type="button" class="btn btn-secondary btn-sm" @click="addDrug">+ Add Row</button>
+            <button type="button" class="btn btn-secondary btn-sm" @click="openDrugPopup">+ Add Drug</button>
           </div>
 
           <div v-if="form.drugs!.length === 0" class="drug-empty">No drugs added yet.</div>
 
-          <div v-for="(drug, i) in form.drugs" :key="i" class="drug-row">
-            <span class="drug-index">{{ i + 1 }}</span>
-            <div class="autocomplete-wrap drug-ac" :ref="(el) => { if (el) drugWraps[i] = el as any }">
-              <div class="ac-input-row">
-                <input
-                  v-model="drugQueries[i]"
-                  class="form-control"
-                  placeholder="Drug code or name..."
-                  autocomplete="off"
-                  @input="onDrugInput(i)"
-                  @keydown.down.prevent="drugMove(i, 1)"
-                  @keydown.up.prevent="drugMove(i, -1)"
-                  @keydown.enter.prevent="drugConfirm(i)"
-                  @keydown.escape="drugVisible[i] = false"
-                />
-                <button v-if="drug.drug_code" type="button" class="ac-clear-btn" @click="drugClear(i)">✕</button>
-              </div>
-              <ul v-if="drugVisible[i] && drugResults[i]?.length" class="ac-dropdown">
-                <li
-                  v-for="(r, j) in drugResults[i]"
-                  :key="r.drug_code"
-                  class="ac-item"
-                  :class="{ 'ac-item--active': j === drugNavIndex[i] }"
-                  @mousedown.prevent="drugSelect(i, r)"
-                >
-                  <span class="ac-code">{{ r.drug_code }}</span>
-                  <span class="ac-name">{{ r.drug_name }}</span>
-                  <span class="ac-stock">Stk: {{ r.stock }}</span>
-                </li>
-              </ul>
-              <div v-else-if="drugSearching[i]" class="ac-status">Searching…</div>
-              <div v-else-if="drugNoResult[i]" class="ac-status">No drugs found</div>
-            </div>
-            <input v-model.number="drug.quantity" type="number" min="1" class="form-control drug-qty" placeholder="Qty" />
-            <button type="button" class="btn btn-danger btn-sm btn-icon" @click="removeDrug(i)">✕</button>
-          </div>
+          <table v-else class="drug-list-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th><span class="label-en">Code</span></th>
+                <th><span class="label-en">Drug Name</span><span class="label-th">ชื่อยา</span></th>
+                <th><span class="label-en">Qty</span><span class="label-th">จำนวน</span></th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(drug, i) in form.drugs" :key="i">
+                <td class="drug-num">{{ i + 1 }}</td>
+                <td><code class="mono-tag">{{ drug.drug_code }}</code></td>
+                <td>{{ drug.drug_name || '—' }}</td>
+                <td>{{ drug.quantity }}</td>
+                <td>
+                  <button type="button" class="btn btn-danger btn-sm btn-icon" @click="removeDrug(i)">✕</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
       </div><!-- /single-col -->
@@ -252,6 +249,61 @@
       </div>
 
     </form>
+
+    <!-- Drug Popup Modal -->
+    <div v-if="drugPopup" class="modal-overlay" @click.self="closeDrugPopup">
+      <div class="modal drug-modal">
+        <div class="modal-header">
+          <h3 class="modal-title">💊 <span class="label-en">Add Drug</span><span class="label-th">เพิ่มยา</span></h3>
+          <button type="button" class="btn btn-secondary btn-sm btn-icon" @click="closeDrugPopup">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label"><span class="label-en">Drug</span><span class="label-th">ยา</span></label>
+            <div class="autocomplete-wrap" ref="popupWrap">
+              <div class="ac-input-row">
+                <input
+                  v-model="popupQuery"
+                  class="form-control"
+                  placeholder="Search drug code or name..."
+                  autocomplete="off"
+                  @input="onPopupInput"
+                  @keydown.down.prevent="popupMove(1)"
+                  @keydown.up.prevent="popupMove(-1)"
+                  @keydown.enter.prevent="popupConfirm"
+                  @keydown.escape="popupVisible = false"
+                />
+                <button v-if="popupSelected" type="button" class="ac-clear-btn" @click="popupClear">✕</button>
+              </div>
+              <div v-if="popupSelected" class="ac-selected-badge">✔ {{ popupSelected.drug_code }} — {{ popupSelected.drug_name }}</div>
+              <ul v-if="popupVisible && popupResults.length" class="ac-dropdown">
+                <li
+                  v-for="(r, j) in popupResults"
+                  :key="r.drug_code"
+                  class="ac-item"
+                  :class="{ 'ac-item--active': j === popupNavIndex }"
+                  @mousedown.prevent="popupDrugSelect(r)"
+                >
+                  <span class="ac-code">{{ r.drug_code }}</span>
+                  <span class="ac-name">{{ r.drug_name }}</span>
+                  <span class="ac-stock">Stk: {{ r.stock }}</span>
+                </li>
+              </ul>
+              <div v-else-if="popupSearching" class="ac-status">Searching…</div>
+              <div v-else-if="popupNoResult" class="ac-status">No drugs found</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label"><span class="label-en">Quantity</span><span class="label-th">จำนวน</span></label>
+            <input v-model.number="popupQty" type="number" min="1" class="form-control" placeholder="1" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" @click="closeDrugPopup">Cancel</button>
+          <button type="button" class="btn btn-primary" :disabled="!popupSelected" @click="confirmAddDrug">Add Drug</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -352,11 +404,9 @@ function onClickOutside(e: MouseEvent) {
     sgOpen.value = false
     sgFilter.value = ''
   }
-  drugWraps.value.forEach((wrap, i) => {
-    if (wrap && !wrap.contains(e.target as Node)) {
-      drugVisible.value[i] = false
-    }
-  })
+  if (popupWrap.value && !popupWrap.value.contains(e.target as Node)) {
+    popupVisible.value = false
+  }
 }
 
 onMounted(() => document.addEventListener('mousedown', onClickOutside))
@@ -400,76 +450,96 @@ async function loadSymtomGroups() {
   } catch {}
 }
 
-// ── Drug autocomplete (per-row) ───────────────────────────────────────────────
+// ── Drug popup ────────────────────────────────────────────────────────────────
 interface DrugResult { drug_code: string; drug_name: string; unit: string; stock: number }
 
-const drugWraps     = ref<(HTMLElement | null)[]>([])
-const drugQueries   = ref<string[]>([])
-const drugResults   = ref<DrugResult[][]>([])
-const drugVisible   = ref<boolean[]>([])
-const drugSearching = ref<boolean[]>([])
-const drugNoResult  = ref<boolean[]>([])
-const drugNavIndex  = ref<number[]>([])
-const drugTimers: ReturnType<typeof setTimeout>[] = []
+const drugPopup      = ref(false)
+const popupWrap      = ref<HTMLElement | null>(null)
+const popupQuery     = ref('')
+const popupResults   = ref<DrugResult[]>([])
+const popupVisible   = ref(false)
+const popupSearching = ref(false)
+const popupNoResult  = ref(false)
+const popupNavIndex  = ref(-1)
+const popupSelected  = ref<DrugResult | null>(null)
+const popupQty       = ref(1)
+let   popupTimer: ReturnType<typeof setTimeout>
 
-function onDrugInput(i: number) {
-  drugNoResult.value[i] = false
-  drugNavIndex.value[i] = -1
-  clearTimeout(drugTimers[i])
-  const q = drugQueries.value[i]?.trim()
-  if (!q) { drugResults.value[i] = []; drugVisible.value[i] = false; return }
-  drugTimers[i] = setTimeout(() => fetchDrugs(i, q), 300)
+function openDrugPopup() {
+  drugPopup.value    = true
+  popupQuery.value   = ''
+  popupResults.value = []
+  popupVisible.value = false
+  popupSelected.value = null
+  popupQty.value     = 1
+  popupNavIndex.value = -1
 }
 
-async function fetchDrugs(i: number, q: string) {
-  drugSearching.value[i] = true
-  drugVisible.value[i]   = true
+function closeDrugPopup() {
+  drugPopup.value = false
+}
+
+function onPopupInput() {
+  popupNoResult.value  = false
+  popupNavIndex.value  = -1
+  popupSelected.value  = null
+  clearTimeout(popupTimer)
+  const q = popupQuery.value.trim()
+  if (!q) { popupResults.value = []; popupVisible.value = false; return }
+  popupTimer = setTimeout(() => fetchPopupDrugs(q), 300)
+}
+
+async function fetchPopupDrugs(q: string) {
+  popupSearching.value = true
+  popupVisible.value   = true
   try {
     const res = await api.get(`${config.api_route}/drugs/search`, { params: { q } })
-    drugResults.value[i]  = res.data.data ?? []
-    drugNoResult.value[i] = drugResults.value[i].length === 0
+    popupResults.value  = res.data.data ?? []
+    popupNoResult.value = popupResults.value.length === 0
   } catch {
-    drugResults.value[i]  = []
-    drugNoResult.value[i] = true
+    popupResults.value  = []
+    popupNoResult.value = true
   } finally {
-    drugSearching.value[i] = false
+    popupSearching.value = false
   }
 }
 
-function drugSelect(i: number, r: DrugResult) {
-  form.value.drugs![i].drug_code = r.drug_code
-  drugQueries.value[i]           = `${r.drug_code} — ${r.drug_name}`
-  drugVisible.value[i]           = false
-  drugResults.value[i]           = []
-  drugNoResult.value[i]          = false
+function popupDrugSelect(r: DrugResult) {
+  popupSelected.value  = r
+  popupQuery.value     = `${r.drug_code} — ${r.drug_name}`
+  popupVisible.value   = false
+  popupResults.value   = []
+  popupNoResult.value  = false
 }
 
-function drugClear(i: number) {
-  form.value.drugs![i].drug_code = ''
-  drugQueries.value[i]           = ''
-  drugResults.value[i]           = []
-  drugVisible.value[i]           = false
-  drugNoResult.value[i]          = false
+function popupClear() {
+  popupSelected.value  = null
+  popupQuery.value     = ''
+  popupResults.value   = []
+  popupVisible.value   = false
+  popupNoResult.value  = false
 }
 
-function drugMove(i: number, dir: 1 | -1) {
-  if (!drugResults.value[i]?.length) return
-  drugNavIndex.value[i] = Math.max(0, Math.min(drugResults.value[i].length - 1, (drugNavIndex.value[i] ?? -1) + dir))
+function popupMove(dir: 1 | -1) {
+  if (!popupResults.value.length) return
+  popupNavIndex.value = Math.max(0, Math.min(popupResults.value.length - 1, popupNavIndex.value + dir))
 }
 
-function drugConfirm(i: number) {
-  const idx = drugNavIndex.value[i]
-  if (idx >= 0 && drugResults.value[i]?.[idx]) drugSelect(i, drugResults.value[i][idx])
+function popupConfirm() {
+  if (popupNavIndex.value >= 0 && popupResults.value[popupNavIndex.value]) {
+    popupDrugSelect(popupResults.value[popupNavIndex.value])
+  }
 }
 
-function initDrugRow() {
-  drugQueries.value.push('')
-  drugResults.value.push([])
-  drugVisible.value.push(false)
-  drugSearching.value.push(false)
-  drugNoResult.value.push(false)
-  drugNavIndex.value.push(-1)
-  drugWraps.value.push(null)
+function confirmAddDrug() {
+  if (!popupSelected.value) return
+  form.value.drugs!.push({
+    drug_code: popupSelected.value.drug_code,
+    drug_name: popupSelected.value.drug_name,
+    unit:      popupSelected.value.unit,
+    quantity:  popupQty.value || 1,
+  })
+  closeDrugPopup()
 }
 
 const defaultForm = (): OpdInput => ({
@@ -495,20 +565,8 @@ const defaultForm = (): OpdInput => ({
 
 const form = ref<OpdInput>(defaultForm())
 
-function addDrug() {
-  form.value.drugs!.push({ drug_code: '', quantity: 1 })
-  initDrugRow()
-}
-
 function removeDrug(i: number) {
   form.value.drugs!.splice(i, 1)
-  drugQueries.value.splice(i, 1)
-  drugResults.value.splice(i, 1)
-  drugVisible.value.splice(i, 1)
-  drugSearching.value.splice(i, 1)
-  drugNoResult.value.splice(i, 1)
-  drugNavIndex.value.splice(i, 1)
-  drugWraps.value.splice(i, 1)
 }
 
 async function load() {
@@ -540,14 +598,6 @@ async function load() {
       suggestion:    d.suggestion  ?? '',
       drugs:         d.drugs       ?? [],
     }
-    const drugs = d.drugs ?? []
-    drugQueries.value   = drugs.map((dr: any) => dr.drug_code ? `${dr.drug_code}${dr.drug_name ? ' — ' + dr.drug_name : ''}` : '')
-    drugResults.value   = drugs.map(() => [])
-    drugVisible.value   = drugs.map(() => false)
-    drugSearching.value = drugs.map(() => false)
-    drugNoResult.value  = drugs.map(() => false)
-    drugNavIndex.value  = drugs.map(() => -1)
-    drugWraps.value     = drugs.map(() => null)
   } catch {
     error.value = 'Failed to load OPD record'
   } finally {
@@ -673,6 +723,41 @@ textarea.form-control { resize: vertical; min-height: 72px; line-height: 1.5; }
 }
 .toggle-check:checked ~ .toggle-box { background: var(--blue-600); }
 .toggle-check:checked ~ .toggle-box::after { transform: translateX(18px); }
+
+.drug-list-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .875rem;
+}
+.drug-list-table th {
+  text-align: left;
+  padding: 6px 10px;
+  border-bottom: 1.5px solid var(--blue-100);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: .78rem;
+}
+.drug-list-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--blue-50);
+}
+.drug-list-table tbody tr:last-child td { border-bottom: none; }
+.drug-num {
+  color: var(--text-muted);
+  font-size: .75rem;
+  font-weight: 700;
+  width: 28px;
+}
+
+.drug-modal { width: 480px; max-width: 96vw; }
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+}
 
 .drug-empty {
   text-align: center;

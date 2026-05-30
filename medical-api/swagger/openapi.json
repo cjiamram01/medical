@@ -26,7 +26,8 @@
     { "name": "StockIn",      "description": "Drug stock-in records" },
     { "name": "Departments",  "description": "Hospital departments" },
     { "name": "DrugTypes",    "description": "Drug type classifications" },
-    { "name": "Reports",      "description": "Aggregated reports with filters and pagination" }
+    { "name": "Reports",      "description": "Aggregated reports with filters and pagination" },
+    { "name": "Company",      "description": "Company profile management" }
   ],
   "paths": {
     "/patients": {
@@ -430,6 +431,40 @@
         }
       }
     },
+    "/company/list": {
+      "get": {
+        "tags": ["Company"],
+        "summary": "Get active company list (code + name)",
+        "description": "Returns all active company profiles (status=1) ordered by company_name. Used for dropdowns and lookups.",
+        "responses": {
+          "200": {
+            "description": "List of active companies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "message": { "type": "string" },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code":         { "type": "string", "example": "COM-6A19BBC9CFC1C" },
+                          "company_name": { "type": "string", "example": "Srinakorn" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
     "/users/by-username": {
       "get": {
         "tags": ["User"],
@@ -1107,6 +1142,118 @@
         ],
         "responses": { "200": { "$ref": "#/components/responses/Success" } }
       }
+    },
+
+    "/company": {
+      "get": {
+        "tags": ["Company"],
+        "summary": "List company profiles with search and pagination",
+        "parameters": [
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Search by company_name, code, or address" },
+          { "name": "page",   "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit",  "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 100 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated list of company profiles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success":     { "type": "boolean" },
+                    "message":     { "type": "string" },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items":       { "type": "array", "items": { "$ref": "#/components/schemas/Company" } },
+                        "total":       { "type": "integer" },
+                        "page":        { "type": "integer" },
+                        "limit":       { "type": "integer" },
+                        "total_pages": { "type": "integer" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Company"],
+        "summary": "Create company profile",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CompanyInput" } } }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/Success" }, "400": { "$ref": "#/components/responses/Error" } }
+      }
+    },
+
+    "/company/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["Company"],
+        "summary": "Get company profile by ID",
+        "responses": { "200": { "$ref": "#/components/responses/Success" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      },
+      "put": {
+        "tags": ["Company"],
+        "summary": "Update company profile — JSON body or multipart/form-data with optional logo file",
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/CompanyInput" } },
+            "multipart/form-data": {
+              "schema": {
+                "allOf": [
+                  { "$ref": "#/components/schemas/CompanyInput" },
+                  { "properties": { "logo": { "type": "string", "format": "binary", "description": "Logo image file (jpg/png/gif/webp, max 5 MB)" } } }
+                ]
+              }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/Success" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+
+    "/company/{id}/status": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["Company"],
+        "summary": "Set company active / cancel status",
+        "parameters": [
+          { "name": "status", "in": "query", "required": true, "schema": { "type": "integer", "enum": [0, 1] }, "description": "1 = active, 0 = cancel" }
+        ],
+        "responses": { "200": { "$ref": "#/components/responses/Success" }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+
+    "/company/{id}/logo": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "post": {
+        "tags": ["Company"],
+        "summary": "Upload company logo",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["logo"],
+                "properties": {
+                  "logo": { "type": "string", "format": "binary", "description": "Logo image file — required. Accepted: jpg, png, gif, webp. Max 2 MB." }
+                }
+              },
+              "encoding": {
+                "logo": { "contentType": "image/jpeg, image/png, image/gif, image/webp" }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/Success" }, "400": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
     }
   },
   "components": {
@@ -1214,7 +1361,9 @@
           "unit":      { "type": "string" },
           "min_stock": { "type": "integer" },
           "stock":     { "type": "integer" },
+          "unit_price": { "type": "number" },
           "bar_code":  { "type": "string" },
+          "quantity":    { "type": "integer" },
           "expire_day":{ "type": "integer" }
         }
       },
@@ -1289,7 +1438,8 @@
           "role":          { "type": "string", "enum": ["admin", "staff"], "description": "User role for access control" },
           "certificate_no": { "type": "string", "description": "Optional certificate number for authentication" },
           "department":     { "type": "string", "description": "Department the user belongs to" },
-          "duty":            { "type": "string", "description": "User's duty or responsibilities" }
+          "duty":            { "type": "string", "description": "User's duty or responsibilities" },
+          "company":{"type":"string","description":"Company code the user belongs to (optional)"}
         }
       },
       "UserUpdateInput": {
@@ -1303,7 +1453,9 @@
           "role":          { "type": "string", "enum": ["admin", "staff"], "description": "User role for access control" },
           "certificate_no": { "type": "string", "description": "Optional certificate number for authentication" },
           "department":     { "type": "string", "description": "Department the user belongs to" },
-          "duty":            { "type": "string", "description": "User's duty or responsibilities" }
+          "duty":            { "type": "string", "description": "User's duty or responsibilities" },
+          "company":{"type":"string","description":"Company code the user belongs to (optional)"}
+
         }
       },
       "UserProfileInput": {
@@ -1414,11 +1566,13 @@
         "type": "object",
         "required": ["drug_code", "lot_number", "qty"],
         "properties": {
-          "drug_code":    { "type": "string",  "maxLength": 20 },
-          "qty":          { "type": "integer", "minimum": 1, "description": "Quantity received into stock" },
-          "supplier":     { "type": "string",  "maxLength": 20, "nullable": true },
-          "created_date": { "type": "string",  "format": "date-time", "description": "Defaults to current datetime if omitted" },
-          "received_date": { "type": "string",  "format": "date-time", "description": "Date when the stock was received; defaults to current datetime if omitted" }
+          "drug_code":  { "type": "string" },
+          "lot_number": { "type": "string" },
+          "supplier":   { "type": "string" },
+          "unit_price": { "type": "number" },
+          "drug_type":  { "type": "string" },
+          "received_date": { "type": "string", "format": "date-time" },
+          "qty":         { "type": "integer", "description": "Quantity received in this stock-in transaction" }
         }
       },
       "DepartmentInput": {
@@ -1435,6 +1589,29 @@
           "id":              { "type": "integer" },
           "code":            { "type": "string" },
           "department_name": { "type": "string" }
+        }
+      },
+      "Company": {
+        "type": "object",
+        "properties": {
+          "id":              { "type": "integer" },
+          "code":            { "type": "string" },
+          "company_name":    { "type": "string" },
+          "company_profile": { "type": "string" },
+          "address":         { "type": "string" },
+          "logo":            { "type": "string", "nullable": true },
+          "register_date":   { "type": "string", "format": "date-time" },
+          "created_date":    { "type": "string", "format": "date-time" }
+        }
+      },
+      "CompanyInput": {
+        "type": "object",
+        "required": ["company_name"],
+        "properties": {
+          "company_name":    { "type": "string", "maxLength": 200 },
+          "company_profile": { "type": "string", "description": "Company description / profile text" },
+          "address":         { "type": "string" },
+          "register_date":   { "type": "string", "format": "date-time" }
         }
       },
       "DrugTypeInput": {

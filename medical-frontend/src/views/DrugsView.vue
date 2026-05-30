@@ -53,13 +53,14 @@
               <th><span class="label-th">หน่วย</span></th>
               <th><span class="label-th">สต็อก</span></th>
               <th><span class="label-th">สต็อกขั้นต่ำ</span></th>
+              <th><span class="label-th">ราคาต่อหน่วย</span></th>
               <th><span class="label-th">สถานะ</span></th>
               <th><span class="label-th">จัดการ</span></th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="loading">
-              <td colspan="9" class="empty-state">
+              <td colspan="10" class="empty-state">
                 <p>
                   <span class="label-en">Loading...</span
                   ><span class="label-th">กำลังโหลด...</span>
@@ -67,7 +68,7 @@
               </td>
             </tr>
             <tr v-else-if="items.length === 0">
-              <td colspan="9">
+              <td colspan="10">
                 <div class="empty-state">
                   <div class="empty-icon">💊</div>
                   <p>
@@ -86,10 +87,7 @@
                 <strong>{{ d.drug_name }}</strong>
               </td>
               <td>
-                <!-- <span v-if="drugTypeMap[d.drug_type]">
-                  <code class="mono-tag">{{ drugTypeMap[d.drug_type].code }}</code>
-                  <span style="margin-left:6px">{{ d.drug_type_name }}</span>
-                </span> -->
+
                 <span>{{ d.drug_type_name }}</span>
               </td>
               <td>{{ d.unit }}</td>
@@ -97,6 +95,7 @@
                 <strong>{{ d.stock }}</strong>
               </td>
               <td>{{ d.min_stock }}</td>
+              <td>{{ d.unit_price }}</td>
               <td>
                 <span
                   class="badge"
@@ -245,6 +244,19 @@
                 v-model.number="form.expire_day"
                 type="number"
                 min="0"
+                class="form-control"
+              />
+            </div>
+            <div class="form-group">
+              <label class="form-label"
+                ><span class="label-en">Unit Price</span
+                ><span class="label-th">ราคาต่อหน่วย</span></label
+              >
+              <input
+                v-model.number="form.unit_price"
+                type="number"
+                min="0"
+                step="0.01"
                 class="form-control"
               />
             </div>

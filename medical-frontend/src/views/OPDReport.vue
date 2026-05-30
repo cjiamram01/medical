@@ -6,6 +6,10 @@
         <h1 class="page-title"><span class="label-en">OPD Report</span></h1>
         <p class="page-subtitle"><span class="label-th">รายงานการเข้ารับบริการผู้ป่วยนอก</span></p>
       </div>
+      <button class="btn btn-success" @click="exportExcel" :disabled="exporting || items.length === 0">
+        <span v-if="exporting" class="spinner"></span>
+        {{ exporting ? 'กำลังส่งออก...' : '📥 Export Excel' }}
+      </button>
     </div>
 
     <!-- Filters -->
@@ -109,6 +113,7 @@
 import { ref, computed, onMounted } from 'vue'
 import api from '@/services/api'
 import config from '../assets/config.json'
+import * as XLSX from 'xlsx'
 
 const limit = 20
 
@@ -192,10 +197,50 @@ async function loadMeta() {
   } catch {}
 }
 
+const exporting = ref(false)
+
+async function exportExcel() {
+  exporting.value = true
+  try {
+    const res = await api.get(`${config.api_route}/reports/opd`, {
+      params: {
+        page: 1,
+        limit: 5000,
+        date_from:     dateFrom.value    || undefined,
+        date_to:       dateTo.value      || undefined,
+        department:    filterDept.value  || undefined,
+        shift_type:    filterShift.value || undefined,
+        symtomp_group: filterSymtomp.value || undefined,
+      }
+    })
+    const rows: OpdReportItem[] = res.data.data.items
+
+    const wsData = [
+      ['วันที่', 'แผนก', 'กะ', 'กลุ่มอาการ', 'สาเหตุ', 'อาการ'],
+      ...rows.map(r => [
+        formatDate(r.admiss_date),
+        r.department_name,
+        r.shift_name,
+        r.symptom_group,
+        r.reason || '',
+        r.symptom || '',
+      ])
+    ]
+
+    const ws = XLSX.utils.aoa_to_sheet(wsData)
+    ws['!cols'] = [14, 20, 16, 24, 12, 30].map(w => ({ wch: w }))
+    const wb = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(wb, ws, 'OPD Report')
+    XLSX.writeFile(wb, `opd-report_${dateFrom.value}_${dateTo.value}.xlsx`)
+  } finally { exporting.value = false }
+}
+
 onMounted(() => { loadMeta(); load() })
 </script>
 
 <style scoped>
+.btn-success { background: #16a34a; color: #fff; border: none; }
+.btn-success:hover:not(:disabled) { background: #15803d; }
 .filter-card { padding: 20px; margin-bottom: 16px; }
 .filter-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
 .filter-row .form-group { flex: 1; min-width: 150px; margin-bottom: 0; }

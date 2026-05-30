@@ -158,10 +158,17 @@
             </div>
             <div v-if="form.drug_code" class="selected-tag">✅ {{ form.drug_code }} — {{ selectedDrugName }}</div>
           </div>
-          <div class="form-group">
-            <label class="form-label"><span class="label-en">Quantity *</span><span class="label-th">จำนวน *</span></label>
-            <input v-model.number="form.qty" type="number" min="1" class="form-control" placeholder="0" />
-          </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label"><span class="label-en">Quantity *</span><span class="label-th">จำนวน *</span></label>
+                <input v-model.number="form.qty" type="number" min="1" class="form-control" placeholder="0" />
+              </div>
+              <div class="form-group">
+                <label class="form-label"><span class="label-en">Unit Price</span><span class="label-th">ราคาต่อหน่วย</span></label>
+                <input v-model.number="form.unit_price" type="number" min="0" step="0.01" class="form-control" placeholder="0.00" />
+              </div>
+            </div>
+          
           <div class="grid-2">
             <div class="form-group">
               <label class="form-label"><span class="label-en">Created Date</span><span class="label-th">วันที่บันทึก</span></label>
@@ -216,6 +223,7 @@ const defaultForm = (): StockInInput => ({
   drug_code: '',
   lot_number: '',
   qty: 1,
+  unit_price: 0,
   supplier: '',
   created_date: new Date().toISOString().split('T')[0],
   received_date: new Date().toISOString().split('T')[0],
@@ -310,6 +318,8 @@ async function saveStockIn() {
   if (!form.value.qty || form.value.qty < 1) { formError.value = 'Quantity must be at least 1'; return }
 
   saving.value = true
+ console.log('Saving stock-in:',JSON.stringify(form.value))
+
   try {
     await api.post(`${config.api_route}/stock-in`, form.value)
     closeModal()

@@ -129,8 +129,27 @@
             </div>
           </div>
           <div class="form-group">
-            <label class="form-label"><span class="label-en">Customer Code</span><span class="label-th">รหัสลูกค้า</span></label>
-            <input v-model="form.customer_code" class="form-control" placeholder="Customer code / รหัสลูกค้า" />
+            <label class="form-label"><span class="label-en">Customer Code</span><span class="label-th">รหัสลูกค้า / บริษัท</span></label>
+            <div class="searchable-select" v-click-outside="closeCompanyDropdown">
+              <input
+                class="form-control"
+                :value="companyDisplayName"
+                placeholder="— ค้นหาบริษัท —"
+                @focus="companyOpen = true"
+                @input="companySearch = ($event.target as HTMLInputElement).value; companyOpen = true"
+              />
+              <div v-if="companyOpen" class="ss-dropdown">
+                <div class="ss-option ss-clear" @mousedown.prevent="selectCompany('', '')">— ไม่ระบุ —</div>
+                <div
+                  v-for="c in filteredCompanies"
+                  :key="c.code"
+                  class="ss-option"
+                  :class="{ active: form.customer_code === c.code }"
+                  @mousedown.prevent="selectCompany(c.code, c.company_name)"
+                >{{ c.company_name }}</div>
+                <div v-if="filteredCompanies.length === 0" class="ss-empty">ไม่พบข้อมูล</div>
+              </div>
+            </div>
           </div>
           <div v-if="formError" class="alert alert-error">{{ formError }}</div>
         </div>
@@ -180,6 +199,14 @@ import api from '@/services/api'
 import type { Patient, PatientInput } from '@/types'
 import config from "../assets/config.json"
 
+const vClickOutside = {
+  mounted(el: any, binding: any) {
+    el._co = (e: Event) => { if (!el.contains(e.target as Node)) binding.value() }
+    document.addEventListener('mousedown', el._co)
+  },
+  unmounted(el: any) { document.removeEventListener('mousedown', el._co) },
+}
+
 const items       = ref<Patient[]>([])
 const loading     = ref(true)
 const saving      = ref(false)
@@ -193,7 +220,29 @@ const deleteTarget= ref<Patient | null>(null)
 const formError   = ref('')
 
 const form        = ref<PatientInput>({ first_name: '', last_name: '', gender: 'M' })
-const departments = ref<{ code: string; department_name: string }[]>([])
+const departments   = ref<{ code: string; department_name: string }[]>([])
+const companies     = ref<{ code: string; company_name: string }[]>([])
+const companyOpen   = ref(false)
+const companySearch = ref('')
+
+const companyDisplayName = computed(() =>
+  companySearch.value ||
+  companies.value.find(c => c.code === form.value.customer_code)?.company_name || ''
+)
+const filteredCompanies = computed(() => {
+  const q = companySearch.value.toLowerCase()
+  return q ? companies.value.filter(c => c.company_name.toLowerCase().includes(q)) : companies.value
+})
+
+function selectCompany(code: string, name: string) {
+  form.value.customer_code = code
+  companySearch.value      = name
+  companyOpen.value        = false
+}
+function closeCompanyDropdown() {
+  companyOpen.value   = false
+  companySearch.value = companies.value.find(c => c.code === form.value.customer_code)?.company_name ?? ''
+}
 
 const pageNumbers = computed(() => {
   const pages = []
@@ -222,17 +271,19 @@ async function load() {
 function changePage(p: number) { page.value = p; load() }
 
 function openCreate() {
-  editingId.value = null
-  form.value = { first_name: '', last_name: '', gender: 'M' }
-  formError.value = ''
-  showModal.value = true
+  editingId.value     = null
+  form.value          = { first_name: '', last_name: '', gender: 'M' }
+  companySearch.value = ''
+  formError.value     = ''
+  showModal.value     = true
 }
 
 function openEdit(p: Patient) {
-  editingId.value = p.id
-  form.value = { first_name: p.first_name, last_name: p.last_name, gender: p.gender, department: p.department ?? '', position: p.position ?? '', birth_date: p.birth_date?.split('T')[0] ?? '', customer_code: p.customer_code ?? '' }
-  formError.value = ''
-  showModal.value = true
+  editingId.value     = p.id
+  form.value          = { first_name: p.first_name, last_name: p.last_name, gender: p.gender, department: p.department ?? '', position: p.position ?? '', birth_date: p.birth_date ? p.birth_date.split(/[T ]/)[0] : '', customer_code: p.customer_code ?? '' }
+  companySearch.value = companies.value.find(c => c.code === p.customer_code)?.company_name ?? ''
+  formError.value     = ''
+  showModal.value     = true
 }
 
 function closeModal() { showModal.value = false }
@@ -276,7 +327,14 @@ async function loadDepartments() {
   } catch {}
 }
 
-onMounted(() => { load(); loadDepartments() })
+async function loadCompanies() {
+  try {
+    const res = await api.get(`${config.api_route}/company/list`)
+    companies.value = res.data.data
+  } catch {}
+}
+
+onMounted(() => { load(); loadDepartments(); loadCompanies() })
 </script>
 
 <style scoped>
@@ -287,4 +345,21 @@ onMounted(() => { load(); loadDepartments() })
 .total-label { font-size: .8rem; color: var(--text-muted); }
 .label-en { font-weight: 600; color: var(--text-primary); font-size: .82rem; display: block; }
 .label-th { font-size: .75rem; font-weight: 700; color: var(--text-primary); display: block; }
+
+.searchable-select { position: relative; }
+.ss-dropdown {
+  position: absolute;
+  top: calc(100% + 2px); left: 0; right: 0;
+  background: #fff;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: var(--radius-sm, 6px);
+  box-shadow: 0 4px 16px rgba(0,0,0,.1);
+  max-height: 220px;
+  overflow-y: auto;
+  z-index: 200;
+}
+.ss-option { padding: 8px 12px; font-size: .875rem; cursor: pointer; color: var(--text, #1e293b); }
+.ss-option:hover, .ss-option.active { background: var(--blue-50, #eff6ff); color: var(--blue-700, #1d4ed8); }
+.ss-clear { color: var(--text-muted, #64748b); font-style: italic; }
+.ss-empty { padding: 8px 12px; font-size: .8rem; color: var(--text-muted, #64748b); }
 </style>

@@ -22,17 +22,26 @@ class UserController {
         $params = [];
 
         if ($search !== '') {
-            $where  = "WHERE user_name LIKE :s OR staff_name LIKE :s2";
+            $where  = "WHERE A.user_name LIKE :s OR A.staff_name LIKE :s2";
             $params = [':s' => "%$search%", ':s2' => "%$search%"];
         }
 
-        $countStmt = $this->db->prepare("SELECT COUNT(*) FROM users $where");
+        $countStmt = $this->db->prepare("SELECT COUNT(*) FROM users A $where");
         $countStmt->execute($params);
         $total = (int)$countStmt->fetchColumn();
 
         $stmt = $this->db->prepare(
-            "SELECT id, user_name, staff_name, description, photo_profile, role, created_date
-             FROM users $where ORDER BY id DESC LIMIT :limit OFFSET :offset"
+            "SELECT 
+                A.id,
+                A.user_name,
+                A.staff_name,
+                A.description,
+                A.photo_profile,
+                A.role,
+                B.company_name,
+                A.created_date
+             FROM users A INNER JOIN company_profiles B 
+             ON A.company = B.code $where ORDER BY id DESC LIMIT :limit OFFSET :offset"
         );
         foreach ($params as $k => $v) $stmt->bindValue($k, $v);
         $stmt->bindValue(':limit',  $limit,  PDO::PARAM_INT);
@@ -60,7 +69,8 @@ class UserController {
                 role,
                 certificate_no,
                 department,
-                duty
+                duty,
+                company
              FROM users WHERE id = :id"
         );
         $stmt->execute([':id' => $id]);
@@ -93,19 +103,21 @@ class UserController {
                     role,
                     certificate_no,
                     department,
-                    duty
+                    duty,
+                    company
             )
             VALUES (
-                :user_name, 
-                :staff_name,
-                :description, 
-                :password, 
-                :photo_profile, 
-                CURDATE(), 
-                :role, 
-                :certificate_no,
-                :department,
-                :duty
+                    :user_name, 
+                    :staff_name,
+                    :description, 
+                    :password, 
+                    :photo_profile, 
+                    CURDATE(), 
+                    :role, 
+                    :certificate_no,
+                    :department,
+                    :duty,
+                    :company
               )
         ");
         $stmt->execute([
@@ -117,6 +129,7 @@ class UserController {
             ':certificate_no' => $body['certificate_no'] ?? '',
             ':department' => $body['department'] ?? '',
             ':duty' => $body['duty'] ?? '',
+            ':company' => $body['company'] ?? '',
         ]);
 
         $this->show((int)$this->db->lastInsertId());
@@ -150,7 +163,8 @@ class UserController {
                 role          = COALESCE(:role,          role),
                 certificate_no = COALESCE(:certificate_no, certificate_no),
                 department    = COALESCE(:department,    department),
-                duty          = COALESCE(:duty,          duty)  
+                duty          = COALESCE(:duty,          duty),
+                company         = COALESCE(:company,         company)
             WHERE id = :id
         ");
         $stmt->execute([
@@ -163,6 +177,7 @@ class UserController {
             ':certificate_no' => $body['certificate_no'] ?? null,
             ':department' => $body['department'] ?? null,
             ':duty' => $body['duty'] ?? null,
+            ':company' => $body['company'] ?? null,
             ':id'            => $id,
         ]);
 
@@ -184,7 +199,8 @@ class UserController {
                 department,
                 role,
                 certificate_no,
-                duty
+                duty,
+                company
             FROM users
             WHERE user_name LIKE :user_name
             ORDER BY id ASC
@@ -257,7 +273,7 @@ class UserController {
                 description   = COALESCE(:description,   description),
                 password      = COALESCE(:password,      password),
                 photo_profile = COALESCE(:photo_profile, photo_profile),
-                department    = COALESCE(:department,    department)
+                department    = COALESCE(:department,    department),
             WHERE id = :id
         ");
         $stmt->execute([

@@ -118,7 +118,8 @@ class ReportController {
             SELECT
                 A.admiss_date,
                 E.name_th   AS symptom_group,
-                A.reason,
+                F.`reason_name` AS reason,
+		        A.`reason` AS reason_code,
                 A.symptom,
                 C.department_name,
                 D.shift_name
@@ -127,6 +128,7 @@ class ReportController {
             INNER JOIN departments  C ON B.department     = C.code
             INNER JOIN shift_types  D ON A.shift_type     = D.code
             INNER JOIN symtom_groups E ON A.symtomp_group = E.code
+            INNER JOIN reasons F ON A.`reason`=F.`code`
             $w
             ORDER BY A.admiss_date DESC
         ";

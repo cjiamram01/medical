@@ -151,6 +151,7 @@ const navItems: NavEntry[] = [
       { to: '/departments',   icon: '🏢', label: 'Departments',  labelTh: 'แผนก' },
       { to: '/symptoms',      icon: '🩺', label: 'Symptoms',     labelTh: 'กลุ่มอาการ' },
       { to: '/migrate',       icon: '📤', label: 'Migrate',      labelTh: 'นำเข้าข้อมูล' },
+      { to: '/company',       icon: '🏢', label: 'Company',      labelTh: 'ข้อมูลบริษัท' },
     ],
   },
   {

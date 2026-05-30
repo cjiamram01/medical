@@ -7,7 +7,7 @@
 
 // ── CORS headers ──────────────────────────────────────────────────────────────
 header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
+header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 header('Content-Type: application/json; charset=UTF-8');
 
@@ -34,6 +34,7 @@ require_once __DIR__ . '/controllers/StockInController.php';
 require_once __DIR__ . '/controllers/DepartmentController.php';
 require_once __DIR__ . '/controllers/DrugTypeController.php';
 require_once __DIR__ . '/controllers/ReportController.php';
+require_once __DIR__ . '/controllers/CompanyController.php';
 
 
 // ── Parse request ─────────────────────────────────────────────────────────────
@@ -53,6 +54,11 @@ $uri = rtrim($uri, '/') ?: '/';
 // ── Special routes (non-CRUD) ─────────────────────────────────────────────────
 if ($uri === '/users/login' && $method === 'POST') {
     (new UserController())->login();
+    exit();
+}
+
+if ($uri === '/company/list' && $method === 'GET') {
+    (new CompanyController())->companyList();
     exit();
 }
 
@@ -128,6 +134,11 @@ if ($uri === '/drugs/expire-day' && $method === 'GET') {
     exit();
 }
 
+if ($uri === '/drugs/price' && $method === 'GET') {
+    (new DrugsController())->getPriceByCode();
+    exit();
+}
+
 if ($uri === '/departments/search' && $method === 'GET') {
     (new DepartmentController())->search();
     exit();
@@ -163,6 +174,17 @@ if ($uri === '/reports/notifications' && $method === 'GET') {
     exit();
 }
 
+if (preg_match('#^/company/(\d+)/status$#', $uri, $m)) {
+    if ($method !== 'GET') Response::error("Method $method not allowed", 405);
+    (new CompanyController())->setStatus((int)$m[1]);
+    exit();
+}
+
+if (preg_match('#^/company/(\d+)/logo$#', $uri, $m) && $method === 'POST') {
+    (new CompanyController())->uploadPhoto((int)$m[1]);
+    exit();
+}
+
 $routes = [
     '#^/users(/(\d+))?$#'         => ['UserController',         'index', 'show', 'update', 'destroy'],
     '#^/patients(/(\d+))?$#'      => ['PatientsController',     'index', 'show', 'update', 'destroy'],
@@ -178,6 +200,7 @@ $routes = [
     '#^/stock-in(/(\d+))?$#'       => ['StockInController',            'index', 'show', 'update', 'destroy'],
     '#^/departments(/(\d+))?$#'    => ['DepartmentController',         'index', 'show', 'update', 'destroy'],
     '#^/drug-types(/(\d+))?$#'     => ['DrugTypeController',            'index', 'show', 'update', 'destroy'],
+    '#^/company(/(\d+))?$#'        => ['CompanyController',              'index', 'show', 'update', null],
 ];
 
 foreach ($routes as $pattern => [$class, $listAction, $showAction, $updateAction, $deleteAction]) {

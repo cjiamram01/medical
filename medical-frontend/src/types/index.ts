@@ -66,6 +66,7 @@ export interface Drug {
   stock: number
   bar_code: string | null
   expire_day: number
+  unit_price: number
   created_date: string
   updated_date: string
 }
@@ -77,7 +78,8 @@ export interface DrugInput {
   min_stock?: number
   stock?: number
   bar_code?: string
-  expire_day?:number 
+  expire_day?: number
+  unit_price?: number
 }
 
 // ── OPD ───────────────────────────────────────────────────────────────────────
@@ -106,6 +108,7 @@ export interface Opd {
   is_issue: boolean
   issue_start: string | null
   issue_end: string | null
+  charge: number | null
   drugs?: OpdDrug[]
 }
 
@@ -125,6 +128,7 @@ export interface OpdInput {
   is_issue?: boolean | number
   issue_start?: string
   issue_end?: string
+  charge?: number
   symptom?:string
   suggestion?:string 
   drugs?: OpdDrug[]
@@ -186,6 +190,7 @@ export interface User {
   certificate_no: string | null
   department: string | null
   duty: string | null
+  company_name: string | null
   created_date: string
 }
 
@@ -199,6 +204,7 @@ export interface UserInput {
   certificate_no?: string
   department?: string
   duty?: string
+  company?: string
 }
 
 // ── Department ────────────────────────────────────────────────────────────────
@@ -219,6 +225,7 @@ export interface StockIn {
   drug_code: string
   lot_number: string
   qty: number
+  unit_price: number | null
   supplier: string | null
   created_date: string
 }
@@ -227,6 +234,7 @@ export interface StockInInput {
   drug_code: string
   lot_number: string
   qty: number
+  unit_price?: number
   supplier?: string
   created_date?: string
   received_date?: string

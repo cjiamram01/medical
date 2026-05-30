@@ -86,6 +86,29 @@ class OpdController {
         Response::success($opd);
     }
 
+    
+    private function fetchPriceByCode(string $code): ?float {
+        $stmt = $this->db->prepare('SELECT unit_price FROM drugs_store WHERE drug_code = :code LIMIT 1');
+        $stmt->execute([':code' => $code]);
+        $row = $stmt->fetch();
+        return $row ? (float)$row['unit_price'] : null;
+    }
+
+    private function getPriceByCode(string $code): float {
+      
+        if ($code === '') {
+            Response::error("Parameter 'drug_code' is required");
+            return 0;
+        }
+        $price = $this->fetchPriceByCode($code);
+        if ($price === null) {
+            Response::notFound('Drug not found');
+            return 0;
+        }
+        return $price;
+        // Response::success(['drug_code' => $code, 'unit_price' => $price]);
+    }
+
     /** POST /opd */
     public function store(): void {
         $body     = $this->getBody();
@@ -99,10 +122,10 @@ class OpdController {
             $stmt = $this->db->prepare("
                 INSERT INTO opd (patient_code, admiss_date, admiss_time, shift_type, reason, bp, temperature,
                     pulse, symtomp_group, symtomp_type, rest_from, rest_to, is_transfer, hospital,
-                    issue_start, issue_end, is_issue,symptom,suggestion)
+                    issue_start, issue_end, is_issue, symptom, suggestion, charge)
                 VALUES (:patient_code, :admiss_date, :admiss_time, :shift_type, :reason, :bp, :temperature,
                     :pulse, :symtomp_group, :symtomp_type, :rest_from, :rest_to, :is_transfer, :hospital,
-                    :issue_start, :issue_end, :is_issue,:symptom,:suggestion)
+                    :issue_start, :issue_end, :is_issue, :symptom, :suggestion, :charge)
             ");
             $stmt->execute([
                 ':patient_code'  => $body['patient_code'],
@@ -122,23 +145,36 @@ class OpdController {
                 ':issue_start'   => $this->dt($body['issue_start']   ?? null),
                 ':issue_end'     => $this->dt($body['issue_end']     ?? null),
                 ':is_issue'      => (int)(bool)($body['is_issue']    ?? 0),
-                ':symptom'=>$this->dt($body['symptom']     ?? null),
-                ':suggestion'=>$this->dt($body['suggestion']   ?? null),
+                ':symptom'       => $body['symptom']       ?? null,
+                ':suggestion'    => $body['suggestion']    ?? null,
+                ':charge'        => $body['charge']        ?? null,
             ]);
             $opdId = (int)$this->db->lastInsertId();
 
             // Insert drug transactions if provided
             if (!empty($body['drugs']) && is_array($body['drugs'])) {
+                //  $this->db->prepare("UPDATE opd SET total_price=:total_price WHERE id=:id")->execute([':total_price'=>$totalPrice, ':id'=>$opdId]);
                 $dStmt = $this->db->prepare("
-                    INSERT INTO opd_drugs_trans (opd_no, drug_code, quantity, created_date)
-                    VALUES (:opd_no, :drug_code, :quantity, NOW())
+                    INSERT INTO opd_drugs_trans (
+                        opd_no, 
+                        drug_code, 
+                        quantity, 
+                        total_price,
+                        created_date
+                    )
+                    VALUES (:opd_no, :drug_code, :quantity, :total_price, NOW())
                 ");
                 foreach ($body['drugs'] as $drug) {
                     if (empty($drug['drug_code']) || empty($drug['quantity'])) continue;
+                    $price=$this->fetchPriceByCode($body['drugs'][0]['drug_code']);
+                    $totalPrice=$price*(int)$body['drugs'][0]['quantity'];
+
                     $dStmt->execute([
                         ':opd_no'    => $opdId,
                         ':drug_code' => $drug['drug_code'],
                         ':quantity'  => (int)$drug['quantity'],
+                        ':total_price' => $totalPrice,
+
                     ]);
                     // Deduct stock
                     $this->db->prepare("
@@ -189,9 +225,10 @@ class OpdController {
                     hospital       = :hospital,
                     issue_start    = :issue_start,
                     issue_end      = :issue_end,
-                    is_issue       = :is_issue
-                    symptom=:symptom,
-                    suggestion=:suggestion
+                    is_issue       = :is_issue,
+                    symptom        = :symptom,
+                    suggestion     = :suggestion,
+                    charge         = :charge
                 WHERE id = :id
             ")->execute([
                 ':id'            => $id,
@@ -212,9 +249,9 @@ class OpdController {
                 ':issue_start'   => $this->dt($body['issue_start']   ?? null),
                 ':issue_end'     => $this->dt($body['issue_end']     ?? null),
                 ':is_issue'      => (int)(bool)($body['is_issue']    ?? 0),
-                ':symptom'        => $body['symptom']        ?? null,
-                ':suggestion'=>$body['suggestion']        ?? null,
-
+                ':symptom'       => $body['symptom']       ?? null,
+                ':suggestion'    => $body['suggestion']    ?? null,
+                ':charge'        => $body['charge']        ?? null,
             ]);
 
             if (array_key_exists('drugs', $body)) {

@@ -25,6 +25,7 @@
               <th><span class="label-th">ชื่อเจ้าหน้าที่</span></th>
               <th><span class="label-th">สิทธิ์</span></th>
               <th><span class="label-th">แผนก</span></th>
+              <th><span class="label-th">บริษัท</span></th>
               <th><span class="label-th">หน้าที่</span></th>
               <th><span class="label-th">วันที่สร้าง</span></th>
               <th><span class="label-th">จัดการ</span></th>
@@ -39,6 +40,7 @@
               <td><strong>{{ u.staff_name }}</strong></td>
               <td><span class="badge" :class="u.role === 'admin' ? 'badge-admin' : 'badge-staff'">{{ u.role }}</span></td>
               <td>{{ u.department || '—' }}</td>
+              <td>{{ u.company_name || '—' }}</td>
               <td>{{ u.duty || '—' }}</td>
               <td style="font-size:.8rem;color:var(--text-muted)">{{ u.created_date }}</td>
               <td>
@@ -110,6 +112,32 @@
             </div>
           </div>
           <div class="form-group">
+            <label class="form-label"><span class="label-en">Company</span><span class="label-th">บริษัท</span></label>
+            <div class="searchable-select" v-click-outside="closeCompanyDropdown">
+              <input
+                class="form-control"
+                :value="companyDisplayName"
+                placeholder="— ค้นหาบริษัท —"
+                @focus="companyOpen = true"
+                @input="companySearch = ($event.target as HTMLInputElement).value; companyOpen = true"
+              />
+              <div v-if="companyOpen" class="ss-dropdown">
+                <div
+                  class="ss-option ss-clear"
+                  @mousedown.prevent="selectCompany('', '')"
+                >— ไม่ระบุ —</div>
+                <div
+                  v-for="c in filteredCompanies"
+                  :key="c.code"
+                  class="ss-option"
+                  :class="{ active: form.company === c.code }"
+                  @mousedown.prevent="selectCompany(c.code, c.company_name)"
+                >{{ c.company_name }}</div>
+                <div v-if="filteredCompanies.length === 0" class="ss-empty">ไม่พบข้อมูล</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
             <label class="form-label"><span class="label-en">Description</span><span class="label-th">หมายเหตุ</span></label>
             <input v-model="form.description" class="form-control" placeholder="Optional note" />
           </div>
@@ -147,6 +175,14 @@ import api from '@/services/api'
 import type { User, UserInput } from '@/types'
 import config from '../assets/config.json'
 
+const vClickOutside = {
+  mounted(el: any, binding: any) {
+    el._co = (e: Event) => { if (!el.contains(e.target as Node)) binding.value() }
+    document.addEventListener('mousedown', el._co)
+  },
+  unmounted(el: any) { document.removeEventListener('mousedown', el._co) },
+}
+
 const items      = ref<User[]>([])
 const loading    = ref(true)
 const saving     = ref(false)
@@ -159,8 +195,33 @@ const editingId  = ref<number | null>(null)
 const deleteTarget  = ref<User | null>(null)
 const formError     = ref('')
 const departments   = ref<{ code: string; department_name: string }[]>([])
+const companies     = ref<{ code: string; company_name: string }[]>([])
+const companyOpen   = ref(false)
+const companySearch = ref('')
 
-const emptyForm = (): UserInput => ({ user_name: '', staff_name: '', password: '', role: 'staff',certificate_no: '', department: '', duty: '', description: '', photo_profile: ''  })
+const companyDisplayName = computed(() =>
+  companySearch.value ||
+  companies.value.find(c => c.code === form.value.company)?.company_name ||
+  ''
+)
+
+const filteredCompanies = computed(() => {
+  const q = companySearch.value.toLowerCase()
+  return q ? companies.value.filter(c => c.company_name.toLowerCase().includes(q)) : companies.value
+})
+
+function selectCompany(code: string, name: string) {
+  form.value.company = code
+  companySearch.value = name
+  companyOpen.value   = false
+}
+
+function closeCompanyDropdown() {
+  companyOpen.value   = false
+  companySearch.value = companies.value.find(c => c.code === form.value.company)?.company_name ?? ''
+}
+
+const emptyForm = (): UserInput => ({ user_name: '', staff_name: '', password: '', role: 'staff', certificate_no: '', department: '', duty: '', description: '', photo_profile: '', company: '' })
 const form = ref<UserInput>(emptyForm())
 
 const pageNumbers = computed(() => {
@@ -186,7 +247,7 @@ async function load() {
 
 function changePage(p: number) { page.value = p; load() }
 
-function openCreate() { editingId.value = null; form.value = emptyForm(); formError.value = ''; showModal.value = true }
+function openCreate() { editingId.value = null; form.value = emptyForm(); companySearch.value = ''; formError.value = ''; showModal.value = true }
 async function openEdit(u: User) {
   editingId.value = u.id
   formError.value = ''
@@ -204,7 +265,9 @@ async function openEdit(u: User) {
       duty: d.duty ?? '',
       description: d.description ?? '',
       photo_profile: d.photo_profile ?? '',
+      company: d.company ?? '',
     }
+    companySearch.value = companies.value.find(c => c.code === d.company)?.company_name ?? ''
   } catch (e: any) {
     formError.value = e.response?.data?.message ?? 'Failed to load user'
   }
@@ -241,7 +304,12 @@ async function loadDepartments() {
   departments.value = res.data.data.items
 }
 
-onMounted(() => { load(); loadDepartments() })
+async function loadCompanies() {
+  const res = await api.get(`${config.api_route}/company/list`)
+  companies.value = res.data.data
+}
+
+onMounted(() => { load(); loadDepartments(); loadCompanies() })
 </script>
 
 <style scoped>
@@ -256,4 +324,27 @@ onMounted(() => { load(); loadDepartments() })
 .badge-staff { background: #f0fdf4; color: #15803d }
 .label-en { display: block; font-size: .8rem; font-weight: 600; color: var(--text-primary) }
 .label-th { display: block; font-size: .7rem; font-weight: 400; color: var(--text-muted) }
+
+.searchable-select { position: relative; }
+.ss-dropdown {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0; right: 0;
+  background: #fff;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: var(--radius-sm, 6px);
+  box-shadow: 0 4px 16px rgba(0,0,0,.1);
+  max-height: 220px;
+  overflow-y: auto;
+  z-index: 200;
+}
+.ss-option {
+  padding: 8px 12px;
+  font-size: .875rem;
+  cursor: pointer;
+  color: var(--text, #1e293b);
+}
+.ss-option:hover, .ss-option.active { background: var(--blue-50, #eff6ff); color: var(--blue-700, #1d4ed8); }
+.ss-clear { color: var(--text-muted, #64748b); font-style: italic; }
+.ss-empty { padding: 8px 12px; font-size: .8rem; color: var(--text-muted, #64748b); }
 </style>

@@ -6,6 +6,10 @@
         <h1 class="page-title"><span class="label-en">Stock-In Report</span></h1>
         <p class="page-subtitle"><span class="label-th">รายงานการรับยาเข้าคลัง</span></p>
       </div>
+      <button class="btn btn-success" @click="exportExcel" :disabled="exporting || items.length === 0">
+        <span v-if="exporting" class="spinner"></span>
+        {{ exporting ? 'กำลังส่งออก...' : '📥 Export Excel' }}
+      </button>
     </div>
 
     <!-- Filters -->
@@ -105,6 +109,7 @@
 import { ref, computed, onMounted } from 'vue'
 import api from '@/services/api'
 import config from '../assets/config.json'
+import * as XLSX from 'xlsx'
 
 const limit = 20
 
@@ -183,10 +188,50 @@ async function loadSuppliers() {
   } catch {}
 }
 
+const exporting = ref(false)
+
+async function exportExcel() {
+  exporting.value = true
+  try {
+    const res = await api.get(`${config.api_route}/reports/stock-in`, {
+      params: {
+        page: 1,
+        limit: 5000,
+        date_from: dateFrom.value       || undefined,
+        date_to:   dateTo.value         || undefined,
+        drug_code: filterDrugCode.value || undefined,
+        supplier:  filterSupplier.value || undefined,
+      }
+    })
+    const rows: StockInReportItem[] = res.data.data.items
+
+    const wsData = [
+      ['วันที่รับ', 'รหัสยา', 'ชื่อยา', 'ประเภทยา', 'เลขล็อต', 'จำนวนรับ', 'ผู้จัดจำหน่าย'],
+      ...rows.map(r => [
+        formatDate(r.received_date),
+        r.drug_code,
+        r.drug_name,
+        r.drug_type_name,
+        r.lot_number,
+        r.receive_stock,
+        r.supplier_name,
+      ])
+    ]
+
+    const ws = XLSX.utils.aoa_to_sheet(wsData)
+    ws['!cols'] = [14, 16, 30, 14, 24, 10, 24].map(w => ({ wch: w }))
+    const wb = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(wb, ws, 'Stock-In Report')
+    XLSX.writeFile(wb, `stockin-report_${dateFrom.value}_${dateTo.value}.xlsx`)
+  } finally { exporting.value = false }
+}
+
 onMounted(() => { loadSuppliers(); load() })
 </script>
 
 <style scoped>
+.btn-success { background: #16a34a; color: #fff; border: none; }
+.btn-success:hover:not(:disabled) { background: #15803d; }
 .filter-card { padding: 20px; margin-bottom: 16px; }
 .filter-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
 .filter-row .form-group { flex: 1; min-width: 150px; margin-bottom: 0; }

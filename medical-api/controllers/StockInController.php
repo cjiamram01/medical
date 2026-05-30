@@ -50,7 +50,7 @@ class StockInController {
         $total = (int)$countStmt->fetchColumn();
 
         $stmt = $this->db->prepare(
-            "SELECT id, drug_code, lot_number, qty, supplier, created_date
+            "SELECT id, drug_code, lot_number, qty, unit_price, supplier, created_date
              FROM stock_in $whereClause
              ORDER BY created_date DESC
              LIMIT :limit OFFSET :offset"
@@ -72,7 +72,7 @@ class StockInController {
     /** GET /stock-in/{id} */
     public function show(int $id): void {
         $stmt = $this->db->prepare(
-            "SELECT id, drug_code, lot_number, qty, supplier, created_date FROM stock_in WHERE id = :id"
+            "SELECT id, drug_code, lot_number, qty, unit_price, supplier, created_date FROM stock_in WHERE id = :id"
         );
         $stmt->execute([':id' => $id]);
         $row = $stmt->fetch();
@@ -89,7 +89,6 @@ class StockInController {
             ':qty' => $qty,
             ':id'  => $insertId,
         ]);
-        $this->show($insertId);
     }
 
     /** POST /stock-in */
@@ -115,6 +114,7 @@ class StockInController {
                         drug_code,
                         lot_number,
                         qty,
+                        unit_price,
                         supplier,
                         created_date,
                         received_date,
@@ -124,6 +124,7 @@ class StockInController {
                         :drug_code,
                         :lot_number,
                         :qty, 
+                        :unit_price,
                         :supplier,
                         :created_date,
                         :received_date,
@@ -133,6 +134,7 @@ class StockInController {
                 ':drug_code'    => $body['drug_code'],
                 ':lot_number'   => $lotNumber,
                 ':qty'          => (int)$body['qty'],
+                ':unit_price'   => (float)$body['unit_price'] ?? 0,
                 ':supplier'     => $body['supplier']  ?? null,
                 ':created_date' => $createdDate,
                 ':received_date' => $receivedDate,
@@ -147,7 +149,7 @@ class StockInController {
                 "UPDATE drugs_store SET stock = stock + :qty, updated_date = NOW() WHERE drug_code = :drug_code"
             )->execute([
                 ':qty'       => (int)$body['qty'],
-                ':drug_code' => $body['drug_code'],
+                ':drug_code' => $body['drug_code']
             ]);
 
             $this->db->commit();
@@ -181,6 +183,7 @@ class StockInController {
                 drug_code    = COALESCE(:drug_code,    drug_code),
                 lot_number   = COALESCE(:lot_number,   lot_number),
                 qty          = COALESCE(:qty,          qty),
+                unit_price   = COALESCE(:unit_price,   unit_price),
                 supplier     = COALESCE(:supplier,     supplier),
                 created_date = COALESCE(:created_date, created_date),
                 received_date = COALESCE(:received_date, received_date),
@@ -190,6 +193,7 @@ class StockInController {
             ':drug_code'    => $body['drug_code']    ?? null,
             ':lot_number'   => $body['lot_number']   ?? null,
             ':qty'          => isset($body['qty']) ? (int)$body['qty'] : null,
+            ':unit_price'   => isset($body['unit_price']) ? (float)$body['unit_price'] : null,  
             ':supplier'     => $body['supplier']     ?? null,
             ':created_date' => $body['created_date'] ?? null,
             ':received_date' => $body['received_date'] ?? null,
@@ -237,6 +241,7 @@ class StockInController {
             SELECT 
                 lot_number, 
                 qty, 
+                unit_price,
                 created_date,
                 expired_date
             FROM stock_in

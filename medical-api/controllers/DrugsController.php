@@ -11,6 +11,25 @@ class DrugsController {
         $this->db = $database->getConnection();
     }
 
+    /** GET /drugs/price?drug_code= */
+    public function getPriceByCode(): void {
+        $code = trim($_GET['drug_code'] ?? '');
+        if ($code === '') {
+            Response::error("Parameter 'drug_code' is required");
+            return;
+        }
+        $price = $this->fetchPriceByCode($code);
+        if ($price === null) Response::notFound('Drug not found');
+        Response::success(['drug_code' => $code, 'unit_price' => $price]);
+    }
+
+    private function fetchPriceByCode(string $code): ?float {
+        $stmt = $this->db->prepare('SELECT unit_price FROM drugs_store WHERE drug_code = :code LIMIT 1');
+        $stmt->execute([':code' => $code]);
+        $row = $stmt->fetch();
+        return $row ? (float)$row['unit_price'] : null;
+    }
+
     private function getByCode(string $code): ?string {
         $stmt = $this->db->prepare('SELECT drug_type FROM drug_type WHERE code = :code LIMIT 1');
         $stmt->execute([':code' => $code]);
@@ -97,21 +116,23 @@ class DrugsController {
                     min_stock,
                     stock,
                     bar_code,
+                    unit_price,
                     expire_day,
                     created_date,
                     updated_date
             )
             VALUES (
-                :drug_code,
-                :drug_name,
-                :drug_type,
-                :unit,
-                :min_stock,
-                :stock,
-                :bar_code,
-                :expire_day,
-                NOW(),
-                NOW()
+                    :drug_code,
+                    :drug_name,
+                    :drug_type,
+                    :unit,
+                    :min_stock,
+                    :stock,
+                    :bar_code,
+                    :unit_price,
+                    :expire_day,
+                    NOW(),
+                    NOW()
             )
         ");
         $stmt->execute([
@@ -122,6 +143,7 @@ class DrugsController {
             ':min_stock' => $body['min_stock'] ?? 0,
             ':stock'     => $body['stock']     ?? 0,
             ':bar_code'  => $body['bar_code']  ?? null,
+            ':unit_price' => $body['unit_price'] ?? 0,
             ':expire_day' => $body['expire_day'] ?? 0,
         ]);
 
@@ -144,6 +166,7 @@ class DrugsController {
                 min_stock    = COALESCE(:min_stock,  min_stock),
                 stock        = COALESCE(:stock,      stock),
                 bar_code     = COALESCE(:bar_code,   bar_code),
+                unit_price   = COALESCE(:unit_price, unit_price),
                 expire_day   = COALESCE(:expire_day, expire_day),
                 updated_date = NOW()
             WHERE id = :id
@@ -155,6 +178,7 @@ class DrugsController {
             ':min_stock' => $body['min_stock'] ?? null,
             ':stock'     => $body['stock']     ?? null,
             ':bar_code'  => $body['bar_code']  ?? null,
+            ':unit_price' => $body['unit_price'] ?? null,
             ':expire_day' => $body['expire_day'] ?? 0,
             ':id'        => $id,
         ]);
@@ -180,12 +204,12 @@ class DrugsController {
             return;
         }
 
-        $stmt = $this->db->prepare('SELECT drug_code, drug_name, expire_day FROM drugs_store WHERE drug_code = :drug_code LIMIT 1');
+        $stmt = $this->db->prepare('SELECT drug_code, drug_name, expire_day, unit_price FROM drugs_store WHERE drug_code = :drug_code LIMIT 1');
         $stmt->execute([':drug_code' => $drug_code]);
         $row = $stmt->fetch();
 
         if (!$row) Response::notFound('Drug not found');
-        Response::success(['drug_code' => $row['drug_code'], 'drug_name' => $row['drug_name'], 'expire_day' => (int)$row['expire_day']]);
+        Response::success(['drug_code' => $row['drug_code'], 'drug_name' => $row['drug_name'], 'expire_day' => (int)$row['expire_day'], 'unit_price' => (float)$row['unit_price']]);
     }
 
     /** GET /drugs/search?q= */
