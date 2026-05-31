@@ -184,6 +184,16 @@ if ($uri === '/reports/opd-crosstab' && $method === 'GET') {
     exit();
 }
 
+if ($uri === '/reports/department' && $method === 'GET') {
+    (new ReportController())->reportDepartment();
+    exit();
+}
+
+if ($uri === '/reports/department-crosstab' && $method === 'GET') {
+    (new ReportController())->departmentCrosstab();
+    exit();
+}
+
 if (preg_match('#^/company/(\d+)/status$#', $uri, $m)) {
     if ($method !== 'GET') Response::error("Method $method not allowed", 405);
     (new CompanyController())->setStatus((int)$m[1]);

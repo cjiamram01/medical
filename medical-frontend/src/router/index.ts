@@ -33,8 +33,10 @@ const router = createRouter({
         { path: 'reports/opd',      name: 'OpdReport',      component: () => import('@/views/OPDReport.vue') },
         { path: 'reports/stock-in', name: 'StockInReport', component: () => import('@/views/StockInReport.vue') },
         { path: 'reports/adjust',        name: 'AdjustReport',       component: () => import('@/views/AdjustReport.vue') },
-        { path: 'reports/opd-crosstab', name: 'OpdCrosstabReport',  component: () => import('@/views/OpdCrosstabView.vue') },
-        { path: 'company',           name: 'Company',       component: () => import('@/views/CompanyView.vue') }
+        { path: 'reports/opd-crosstab',        name: 'OpdCrosstabReport',        component: () => import('@/views/OpdCrosstabView.vue') },
+        { path: 'reports/department-crosstab', name: 'DepartmentCrosstabReport', component: () => import('@/views/DepartmentCrosstabView.vue') },
+        { path: 'company',          name: 'Company',       component: () => import('@/views/CompanyView.vue') },
+        { path: 'choose-company',   name: 'ChooseCompany', component: () => import('@/views/ChooseCompany.vue') }
       ]
     },
     { path: '/:pathMatch(.*)*', redirect: '/' }

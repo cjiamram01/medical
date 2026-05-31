@@ -1264,6 +1264,51 @@
       }
     },
 
+    "/reports/department-crosstab": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "Department crosstab — all OPD visits grouped by department and company",
+        "description": "Returns all matching rows (no pagination) joined with department, company and drug-transaction totals. Filter by date range and/or department code prefix.",
+        "parameters": [
+          { "name": "date_from",       "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Filter from admiss_date (inclusive)" },
+          { "name": "date_to",         "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Filter to admiss_date (inclusive, padded to 23:59:59)" },
+          { "name": "department_code", "in": "query", "schema": { "type": "string" }, "description": "Prefix search on departments.code — matches rows where code LIKE '{value}%'" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Flat array of department crosstab rows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id":              { "type": "integer" },
+                          "admiss_date":     { "type": "string", "format": "date" },
+                          "department_name": { "type": "string" },
+                          "charge":          { "type": "number", "format": "float", "nullable": true },
+                          "company_name":    { "type": "string", "nullable": true },
+                          "company_code":    { "type": "string", "nullable": true },
+                          "drug_charge":     { "type": "number", "format": "float", "nullable": true, "description": "SUM of opd_drugs_trans.total_price for this visit" },
+                          "count_no":        { "type": "integer", "example": 1, "description": "Row presence indicator (always 1; sum in the client to count visits)" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+
     "/company": {
       "get": {
         "tags": ["Company"],

@@ -102,9 +102,80 @@
           <p class="breadcrumb">Medical System / {{ currentPageTitle }}</p>
         </div>
         <div class="topbar-right">
+          <button class="company-btn" @click="openCompanyModal">
+            <span class="company-btn-icon">🏢</span>
+            <span v-if="auth.companyName" class="company-btn-name">{{ auth.companyName }}</span>
+            <span v-else class="company-btn-placeholder">เลือกบริษัท</span>
+          </button>
           <div class="topbar-date">{{ today }}</div>
         </div>
       </header>
+
+      <!-- Company Popup Modal -->
+      <div v-if="companyModal" class="modal-overlay" @click.self="companyModal = false">
+        <div class="modal company-modal">
+          <div class="modal-header">
+            <h3 class="modal-title">🏢 เลือกบริษัท</h3>
+            <button class="btn btn-secondary btn-sm btn-icon" @click="companyModal = false">✕</button>
+          </div>
+          <div class="modal-body ct-modal-body">
+            <!-- Search bar -->
+            <div class="ct-search-bar">
+              <span class="ct-search-icon">🔍</span>
+              <input
+                v-model="companyQuery"
+                class="ct-search-input"
+                placeholder="ค้นหารหัสหรือชื่อบริษัท..."
+                autocomplete="off"
+              />
+              <button v-if="companyQuery" type="button" class="ct-search-clear" @click="companyQuery = ''">✕</button>
+            </div>
+
+            <!-- Company table -->
+            <div class="ct-table-wrap">
+              <table class="ct-table">
+                <thead>
+                  <tr>
+                    <th style="width:32px"></th>
+                    <th>Code</th>
+                    <th>Company Name / ชื่อบริษัท</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="c in companyFiltered"
+                    :key="c.code"
+                    class="ct-row"
+                    :class="{ 'ct-row--selected': companySelected?.code === c.code }"
+                    @click="companyPick(c)"
+                  >
+                    <td class="ct-check">
+                      <span v-if="companySelected?.code === c.code">✔</span>
+                    </td>
+                    <td><code class="ct-code">{{ c.code }}</code></td>
+                    <td class="ct-name">{{ c.company_name }}</td>
+                  </tr>
+                  <tr v-if="!companyFiltered.length">
+                    <td colspan="3" class="ct-empty">ไม่พบบริษัท</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Selected indicator -->
+            <div v-if="companySelected" class="ct-selected-bar">
+              ✅ เลือกแล้ว: <strong>{{ companySelected.company_name }}</strong>
+              <span class="ct-selected-code">{{ companySelected.code }}</span>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" @click="companyModal = false">Cancel</button>
+            <button class="btn btn-primary" :disabled="!companySelected" @click="confirmCompany">
+              <span style="color:white">✔ ยืนยัน</span>
+            </button>
+          </div>
+        </div>
+      </div>
 
       <main class="main-content">
         <router-view />
@@ -114,10 +185,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-// import config from "../assets/config.json"
+import api from '@/services/api'
+import config from '../assets/config.json'
 
 
 const router = useRouter()
@@ -161,7 +233,8 @@ const navItems: NavEntry[] = [
       { to: '/reports/opd',      icon: '🏨', label: 'OPD Report',     labelTh: 'รายงาน OPD' },
       { to: '/reports/stock-in', icon: '📥', label: 'Stock-In Report', labelTh: 'รายงานรับยา' },
       { to: '/reports/adjust',        icon: '📋', label: 'Adjust Report',  labelTh: 'รายงานปรับสต็อก' },
-      { to: '/reports/opd-crosstab', icon: '📊', label: 'OPD Crosstab',    labelTh: 'รายงานสรุป OPD' },
+      { to: '/reports/opd-crosstab',        icon: '📊', label: 'OPD Crosstab',        labelTh: 'รายงานสรุป OPD' },
+      { to: '/reports/department-crosstab', icon: '🏥', label: 'Dept Crosstab',       labelTh: 'รายงานสรุปแผนก' },
     ],
   },
 ]
@@ -186,6 +259,68 @@ const currentPageTitle = computed(() => {
 const today = computed(() =>
   new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
 )
+
+// ── Company modal ─────────────────────────────────────────────────────────────
+interface Company { code: string; company_name: string }
+
+const companyModal    = ref(false)
+const companyQuery    = ref('')
+const companySelected = ref<Company | null>(null)
+const companyNavIndex = ref(-1)
+const companyDropOpen = ref(false)
+const companyAcWrap   = ref<HTMLElement | null>(null)
+const companies       = ref<Company[]>([])
+
+async function loadCompanies() {
+  try {
+    const res = await api.get(`${config.api_route}/company/list`)
+    companies.value = res.data.data ?? []
+  } catch {}
+}
+
+const companyFiltered = computed(() => {
+  const q = companyQuery.value.toLowerCase().trim()
+  if (!q) return companies.value
+  return companies.value.filter(
+    c => c.code.toLowerCase().includes(q) || c.company_name.toLowerCase().includes(q)
+  )
+})
+
+function openCompanyModal() {
+  companyQuery.value    = auth.companyCode ? `${auth.companyCode} — ${auth.companyName}` : ''
+  companySelected.value = auth.companyCode ? { code: auth.companyCode, company_name: auth.companyName } : null
+  companyNavIndex.value = -1
+  companyDropOpen.value = false
+  companyModal.value    = true
+}
+
+function companyPick(c: Company) {
+  companySelected.value = c
+  companyQuery.value    = `${c.code} — ${c.company_name}`
+  companyDropOpen.value = false
+  companyNavIndex.value = -1
+}
+
+
+
+function confirmCompany() {
+  if (!companySelected.value) return
+  auth.setCompany(companySelected.value.code, companySelected.value.company_name)
+  companyModal.value = false
+}
+
+function onClickOutsideCompany(e: MouseEvent) {
+  if (companyAcWrap.value && !companyAcWrap.value.contains(e.target as Node)) {
+    companyDropOpen.value = false
+  }
+}
+
+onMounted(() => {
+  loadCompanies()
+  document.addEventListener('mousedown', onClickOutsideCompany)
+  if (!auth.companyCode) companyModal.value = true
+})
+onBeforeUnmount(() => document.removeEventListener('mousedown', onClickOutsideCompany))
 
 function handleLogout() {
   auth.logout()
@@ -379,6 +514,160 @@ function handleLogout() {
 .current-page { font-size: 1.1rem; font-weight: 700; color: var(--blue-900); }
 .breadcrumb   { font-size: .75rem; color: var(--text-muted); }
 .topbar-date  { font-size: .8rem; color: var(--text-muted); font-weight: 500; }
+
+.company-btn {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--blue-50); border: 1px solid var(--blue-200);
+  border-radius: var(--radius-sm); padding: 6px 12px;
+  cursor: pointer; font-size: .82rem; transition: background .15s;
+}
+.company-btn:hover { background: var(--blue-100); }
+.company-btn-icon { font-size: 1rem; }
+.company-btn-name { font-weight: 600; color: var(--blue-800); }
+.company-btn-placeholder { color: var(--text-muted); }
+
+.company-modal { width: 520px; max-width: 96vw; }
+
+/* ── Company table picker (ct-*) ─────────────────────────────────────────── */
+.ct-modal-body { padding: 0 !important; }
+
+.ct-search-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+}
+.ct-search-icon  { font-size: .9rem; flex-shrink: 0; }
+.ct-search-input {
+  flex: 1; border: none; outline: none;
+  font-size: .875rem; color: var(--text-primary); background: transparent;
+}
+.ct-search-clear {
+  background: none; border: none; cursor: pointer;
+  color: var(--text-muted); font-size: .8rem; padding: 2px 5px;
+}
+.ct-search-clear:hover { color: var(--text-primary); }
+
+.ct-table-wrap { max-height: 320px; overflow-y: auto; }
+
+.ct-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.ct-table thead th {
+  position: sticky; top: 0; background: var(--blue-50);
+  padding: 8px 12px; text-align: left; font-size: .78rem;
+  font-weight: 700; color: var(--text-muted);
+  border-bottom: 1.5px solid var(--blue-200);
+}
+.ct-row {
+  cursor: pointer; transition: background .1s;
+  border-bottom: 1px solid var(--blue-50);
+}
+.ct-row:hover         { background: var(--blue-50); }
+.ct-row--selected     { background: #eff6ff; }
+.ct-row:last-child    { border-bottom: none; }
+
+.ct-row td { padding: 10px 12px; }
+.ct-check  { text-align: center; color: var(--blue-600); font-weight: 700; width: 32px; }
+.ct-code   { font-family: var(--font-mono); font-size: .73rem; color: var(--blue-600); background: var(--blue-100); padding: 2px 7px; border-radius: 3px; }
+.ct-name   { font-weight: 500; color: var(--text-primary); }
+
+.ct-empty  { text-align: center; padding: 24px; color: var(--text-muted); font-size: .85rem; }
+
+.ct-selected-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 16px; font-size: .82rem; font-weight: 500;
+  background: #f0fdf4; border-top: 1px solid #bbf7d0; color: #15803d;
+}
+.ct-selected-code { font-family: var(--font-mono); font-size: .72rem; color: var(--text-muted); }
+.company-selected-badge {
+  margin-top: 8px; display: inline-flex; align-items: center; gap: 6px;
+  font-size: .82rem; font-weight: 600; color: #15803d;
+  background: #f0fdf4; border: 1px solid #bbf7d0;
+  border-radius: var(--radius-sm); padding: 5px 12px;
+}
+
+/* ── Searchable select (cs-*) ────────────────────────────────────────────── */
+.cs-wrap { position: relative; }
+
+.cs-trigger {
+  width: 100%; display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; background: #fff;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  cursor: pointer; font-size: .875rem; text-align: left;
+  transition: border-color .15s;
+}
+.cs-trigger:hover,
+.cs-trigger:focus { border-color: var(--blue-400); outline: none; }
+.cs-trigger-code  { font-family: var(--font-mono); font-size: .73rem; color: var(--blue-600); background: var(--blue-50); padding: 1px 6px; border-radius: 3px; }
+.cs-trigger-name  { flex: 1; color: var(--text-primary); font-weight: 500; }
+.cs-trigger-placeholder { flex: 1; color: var(--text-muted); }
+.cs-trigger-arrow { font-size: .65rem; color: var(--text-muted); flex-shrink: 0; }
+
+.cs-panel {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+  background: #fff; border: 1px solid var(--border);
+  border-radius: var(--radius-md); box-shadow: 0 8px 24px rgba(0,0,0,.13);
+  z-index: 400; overflow: hidden;
+}
+.cs-search-wrap {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 10px; border-bottom: 1px solid var(--blue-100);
+}
+.cs-search-icon  { font-size: .85rem; flex-shrink: 0; }
+.cs-search-input {
+  flex: 1; border: none; outline: none;
+  font-size: .85rem; color: var(--text-primary); background: transparent;
+}
+.cs-search-clear {
+  background: none; border: none; cursor: pointer;
+  color: var(--text-muted); font-size: .75rem; padding: 2px 4px;
+}
+.cs-search-clear:hover { color: var(--text-primary); }
+
+.cs-list { list-style: none; padding: 4px 0; margin: 0; max-height: 220px; overflow-y: auto; }
+
+.cs-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 12px; cursor: pointer; transition: background .1s;
+  border-bottom: 1px solid var(--blue-50);
+}
+.cs-item:last-child { border-bottom: none; }
+.cs-item:hover,
+.cs-item--active   { background: var(--blue-50); }
+.cs-item--selected { background: #eff6ff; }
+
+.cs-item-check { width: 14px; font-size: .8rem; color: var(--blue-600); flex-shrink: 0; }
+.cs-item-code  { font-family: var(--font-mono); font-size: .72rem; color: var(--blue-600); background: var(--blue-100); padding: 1px 6px; border-radius: 3px; white-space: nowrap; flex-shrink: 0; }
+.cs-item-name  { font-size: .875rem; color: var(--text-primary); font-weight: 500; }
+
+.cs-empty { padding: 12px; text-align: center; font-size: .82rem; color: var(--text-muted); }
+
+.company-dropdown {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 24px rgba(0,0,0,.12);
+  list-style: none; padding: 4px 0; margin: 0;
+  z-index: 300; max-height: 260px; overflow-y: auto;
+}
+.company-dropdown-item {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 14px; cursor: pointer;
+  transition: background .12s; border-bottom: 1px solid var(--blue-50);
+}
+.company-dropdown-item:last-child { border-bottom: none; }
+.company-dropdown-item:hover,
+.company-dropdown-item--active { background: var(--blue-50); }
+
+.company-item-code {
+  font-family: var(--font-mono); font-size: .72rem;
+  color: var(--blue-600); font-weight: 600;
+}
+.company-item-name {
+  font-size: .875rem; font-weight: 500; color: var(--text-primary);
+}
+.company-no-result {
+  padding: 12px 14px; font-size: .82rem;
+  color: var(--text-muted); text-align: center;
+}
 
 .main-content { padding: 28px 32px; flex: 1; }
 

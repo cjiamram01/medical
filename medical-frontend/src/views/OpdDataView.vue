@@ -84,6 +84,7 @@
           </div>
         </div>
 
+        <div class="grid-2">
         <!-- Vitals -->
         <div class="card form-section">
           <h3 class="section-title">Vitals <span class="section-title-th">สัญญาณชีพ</span></h3>
@@ -151,9 +152,11 @@
               <textarea v-model="form.suggestion" class="form-control" rows="3" placeholder="คำแนะนำสำหรับผู้ป่วย..." />
             </div>
           </div>
-          
-        </div>
 
+        </div>
+        </div><!-- /grid-2 vitals+symptoms -->
+
+        <div class="grid-2">
         <!-- Transfer -->
         <div class="card form-section">
           <h3 class="section-title">Transfer <span class="section-title-th">การส่งต่อ</span></h3>
@@ -202,7 +205,9 @@
             />
           </div>
         </div>
+        </div><!-- /grid-2 transfer+sick-leave -->
 
+        <div class="grid-2">
         <!-- Drug Dispensing -->
         <div class="card form-section">
           <div class="section-header-row">
@@ -259,7 +264,10 @@
           <div v-else class="drug-empty">No document attached / ไม่มีเอกสารแนบ</div>
         </div>
 
-      </div><!-- /single-col -->
+      </div>
+      </div>
+      
+      <!-- /single-col -->
 
       <!-- ── Error & Actions ────────────────────────────────────────────────── -->
       <div v-if="error" class="alert alert-error">{{ error }}</div>
@@ -282,44 +290,46 @@
           <button type="button" class="btn btn-secondary btn-sm btn-icon" @click="closeDrugPopup">✕</button>
         </div>
         <div class="modal-body">
-          <div class="form-group">
-            <label class="form-label"><span class="label-en">Drug</span><span class="label-th">ยา</span></label>
-            <div class="autocomplete-wrap" ref="popupWrap">
-              <div class="ac-input-row">
-                <input
-                  v-model="popupQuery"
-                  class="form-control"
-                  placeholder="Search drug code or name..."
-                  autocomplete="off"
-                  @input="onPopupInput"
-                  @keydown.down.prevent="popupMove(1)"
-                  @keydown.up.prevent="popupMove(-1)"
-                  @keydown.enter.prevent="popupConfirm"
-                  @keydown.escape="popupVisible = false"
-                />
-                <button v-if="popupSelected" type="button" class="ac-clear-btn" @click="popupClear">✕</button>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label"><span class="label-en">Drug</span><span class="label-th">ยา</span></label>
+              <div class="autocomplete-wrap" ref="popupWrap">
+                <div class="ac-input-row">
+                  <input
+                    v-model="popupQuery"
+                    class="form-control"
+                    placeholder="Search drug code or name..."
+                    autocomplete="off"
+                    @input="onPopupInput"
+                    @keydown.down.prevent="popupMove(1)"
+                    @keydown.up.prevent="popupMove(-1)"
+                    @keydown.enter.prevent="popupConfirm"
+                    @keydown.escape="popupVisible = false"
+                  />
+                  <button v-if="popupSelected" type="button" class="ac-clear-btn" @click="popupClear">✕</button>
+                </div>
+                <div v-if="popupSelected" class="ac-selected-badge">✔ {{ popupSelected.drug_code }} — {{ popupSelected.drug_name }}</div>
+                <ul v-if="popupVisible && popupResults.length" class="ac-dropdown">
+                  <li
+                    v-for="(r, j) in popupResults"
+                    :key="r.drug_code"
+                    class="ac-item"
+                    :class="{ 'ac-item--active': j === popupNavIndex }"
+                    @mousedown.prevent="popupDrugSelect(r)"
+                  >
+                    <span class="ac-code">{{ r.drug_code }}</span>
+                    <span class="ac-name">{{ r.drug_name }}</span>
+                    <span class="ac-stock">Stk: {{ r.stock }}</span>
+                  </li>
+                </ul>
+                <div v-else-if="popupSearching" class="ac-status">Searching…</div>
+                <div v-else-if="popupNoResult" class="ac-status">No drugs found</div>
               </div>
-              <div v-if="popupSelected" class="ac-selected-badge">✔ {{ popupSelected.drug_code }} — {{ popupSelected.drug_name }}</div>
-              <ul v-if="popupVisible && popupResults.length" class="ac-dropdown">
-                <li
-                  v-for="(r, j) in popupResults"
-                  :key="r.drug_code"
-                  class="ac-item"
-                  :class="{ 'ac-item--active': j === popupNavIndex }"
-                  @mousedown.prevent="popupDrugSelect(r)"
-                >
-                  <span class="ac-code">{{ r.drug_code }}</span>
-                  <span class="ac-name">{{ r.drug_name }}</span>
-                  <span class="ac-stock">Stk: {{ r.stock }}</span>
-                </li>
-              </ul>
-              <div v-else-if="popupSearching" class="ac-status">Searching…</div>
-              <div v-else-if="popupNoResult" class="ac-status">No drugs found</div>
             </div>
-          </div>
-          <div class="form-group">
-            <label class="form-label"><span class="label-en">Quantity</span><span class="label-th">จำนวน</span></label>
-            <input v-model.number="popupQty" type="number" min="1" class="form-control" placeholder="1" />
+            <div class="form-group">
+              <label class="form-label"><span class="label-en">Quantity</span><span class="label-th">จำนวน</span></label>
+              <input v-model.number="popupQty" type="number" min="1" class="form-control" placeholder="1" />
+            </div>
           </div>
         </div>
         <div class="modal-footer">

@@ -242,6 +242,49 @@ class ReportController {
         $this->paginate($sql, $params, $countSql, $params);
     }
 
+    // ── GET /reports/department-crosstab ──────────────────────────────────────────────
+    public function departmentCrosstab(): void {
+        $where  = [];
+        $params = [];
+
+        $this->dateParams($where, $params, 'A.admiss_date');
+
+        if (!empty($_GET['department_code'])) {
+            $where[] = 'D.code LIKE :department_code';
+            $params[':department_code'] = $_GET['department_code'] . '%';
+        }
+
+        $w = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+
+        $sql = "
+            SELECT
+                A.id,
+                A.admiss_date,
+                D.department_name,
+                CAST(COALESCE(A.charge, 0) AS UNSIGNED)                   AS charge,
+                C.company_name,
+                C.code AS company_code,
+                CAST(COALESCE((
+                    SELECT SUM(total_price)
+                    FROM opd_drugs_trans
+                    WHERE opd_no = A.id
+                ), 0) AS UNSIGNED)                                         AS drug_charge,
+                1 AS count_no
+            FROM opd A
+            INNER JOIN patients          B ON A.patient_code  = B.code
+            INNER JOIN company_profiles  C ON B.customer_code = C.code
+            INNER JOIN departments       D ON B.department     = D.code
+            $w
+            ORDER BY A.admiss_date DESC
+        ";
+
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $k => $v) $stmt->bindValue($k, $v);
+        $stmt->execute();
+
+        Response::success($stmt->fetchAll());
+    }
+
     // ── GET /reports/notifications ────────────────────────────────────────────
     public function notifications(): void {
         $where  = [];
