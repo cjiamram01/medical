@@ -253,10 +253,7 @@
           <div v-else-if="docFile" class="doc-preview">
             <span class="doc-link">📎 {{ docFile.name }}</span>
             <span style="font-size:.75rem;color:var(--text-muted)">{{ (docFile.size/1024).toFixed(1) }} KB</span>
-            <button type="button" class="btn btn-primary btn-sm" :disabled="docUploading" @click="uploadDoc">
-              <span v-if="docUploading" class="spinner"></span>
-              <span style="color:white">{{ docUploading ? 'Uploading…' : '⬆ Save to server' }}</span>
-            </button>
+           
             <button type="button" class="btn btn-secondary btn-sm" @click="docFile = null">✕</button>
           </div>
           <div v-else class="drug-empty">No document attached / ไม่มีเอกสารแนบ</div>
@@ -682,6 +679,18 @@ async function load() {
   }
 }
 
+async function uploadData(id: number) {
+  try {
+    const fd = new FormData()
+    fd.append('data', JSON.stringify(form.value))
+    await api.post(`${config.api_route}/opd/${id}/upload`, fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+  } catch (e: any) {
+    throw new Error(e.response?.data?.message ?? 'Upload failed')
+  }
+}
+
 async function save() {
   error.value = ''
   if (form.value.is_transfer == null || (form.value.is_transfer as unknown) === '') form.value.is_transfer = false
@@ -702,16 +711,20 @@ async function save() {
 
 
 
-  console.log(JSON.stringify(payload));
+  //console.log(JSON.stringify(payload));
 
   saving.value = true
   try {
     if (isEdit.value) {
       await api.put(`${config.api_route}/opd/${routeId.value}`, payload)
+      await uploadDoc()
+      router.push('/opd')
     } else {
-      await api.post(`${config.api_route}/opd`, payload)
+      const res = await api.post(`${config.api_route}/opd`, payload)
+      savedOpdId.value = res.data.data?.id ?? null
+      await uploadDoc()
+      router.push('/opd')
     }
-    router.push('/opd')
   } catch (e: any) {
     error.value = e.response?.data?.message ?? 'Save failed'
   } finally {

@@ -122,7 +122,7 @@ class OpdController {
             $stmt = $this->db->prepare("
                 INSERT INTO opd (patient_code, admiss_date, admiss_time, shift_type, reason, bp, temperature,
                     pulse, symtomp_group, symtomp_type, rest_from, rest_to, is_transfer, hospital,
-                    issue_start, issue_end, is_issue, symptom, suggestion, charge,document_path)
+                    issue_start, issue_end, is_issue, symptom, suggestion, charge)
                 VALUES (:patient_code, :admiss_date, :admiss_time, :shift_type, :reason, :bp, :temperature,
                     :pulse, :symtomp_group, :symtomp_type, :rest_from, :rest_to, :is_transfer, :hospital,
                     :issue_start, :issue_end, :is_issue, :symptom, :suggestion, :charge)
@@ -167,8 +167,8 @@ class OpdController {
                 ");
                 foreach ($body['drugs'] as $drug) {
                     if (empty($drug['drug_code']) || empty($drug['quantity'])) continue;
-                    $price=$this->fetchPriceByCode($body['drugs'][0]['drug_code']);
-                    $totalPrice=$price*(int)$body['drugs'][0]['quantity'];
+                    $price      = (float)($this->fetchPriceByCode($drug['drug_code']) ?? 0);
+                    $totalPrice = $price * (int)$drug['quantity'];
 
                     $dStmt->execute([
                         ':opd_no'    => $opdId,
