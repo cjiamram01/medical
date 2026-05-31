@@ -295,6 +295,71 @@
         }
       }
     },
+    "/opd/{id}/document": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "post": {
+        "tags": ["OPD"],
+        "summary": "Upload a document (PDF or image) for an OPD visit",
+        "description": "Accepts multipart/form-data with a single file field named `document`. Max 10 MB. Allowed types: PDF, JPEG, PNG, WEBP, GIF. Replaces any previously uploaded document for this visit.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["document"],
+                "properties": {
+                  "document": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "PDF or image file (max 10 MB)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Document uploaded successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Document uploaded successfully" },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "document_path": {
+                          "type": "string",
+                          "example": "/uploads/opd-docs/opd_18_1748620800.pdf",
+                          "description": "Relative URL to the saved file, accessible via GET /uploads/opd-docs/{filename}"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "delete": {
+        "tags": ["OPD"],
+        "summary": "Remove the document attached to an OPD visit",
+        "description": "Deletes the file from disk and clears the `document_path` column.",
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+
     "/suppliers/search": {
       "get": {
         "tags": ["Suppliers"],
@@ -1141,6 +1206,61 @@
           { "name": "reason",    "in": "query", "schema": { "type": "string" }, "description": "Case adjust reason code" }
         ],
         "responses": { "200": { "$ref": "#/components/responses/Success" } }
+      }
+    },
+
+    "/reports/opd-crosstab": {
+      "get": {
+        "tags": ["Reports"],
+        "summary": "OPD crosstab — visits with symptom, charge, drug charge and company per patient",
+        "parameters": [
+          { "name": "page",          "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit",         "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 500 } },
+          { "name": "date_from",     "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Filter from admiss_date (inclusive)" },
+          { "name": "date_to",       "in": "query", "schema": { "type": "string", "format": "date" }, "description": "Filter to admiss_date (inclusive, padded to 23:59:59)" },
+          { "name": "customer_code", "in": "query", "schema": { "type": "string" }, "description": "Filter by patients.customer_code / company_profiles.code" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated OPD crosstab rows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id":           { "type": "integer" },
+                              "admiss_date":  { "type": "string", "format": "date" },
+                              "symptom":      { "type": "string", "description": "symtom_groups.name_th" },
+                              "gender":       { "type": "string" },
+                              "customer_code":{ "type": "string" },
+                              "company_name": { "type": "string", "nullable": true },
+                              "charge":       { "type": "number", "format": "float", "nullable": true },
+                              "drug_charge":  { "type": "number", "format": "float", "nullable": true, "description": "SUM of opd_drugs_trans.Total_price for this visit" }
+                            }
+                          }
+                        },
+                        "total":       { "type": "integer" },
+                        "page":        { "type": "integer" },
+                        "limit":       { "type": "integer" },
+                        "total_pages": { "type": "integer" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
       }
     },
 

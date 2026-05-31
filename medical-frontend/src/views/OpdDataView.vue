@@ -147,10 +147,11 @@
               <textarea v-model="form.symptom" class="form-control" rows="3" placeholder="ระบุอาการเบื้องต้น..." />
             </div>
             <div class="form-group">
-              <label class="form-label"><span class="label-en">Suggestion</span><span class="label-th">คำแนะนำ / การรักษา</span></label>
+              <label class="form-label"><span class="label-en">Doctor Note</span><span class="label-th">คำแนะนำ / การรักษา</span></label>
               <textarea v-model="form.suggestion" class="form-control" rows="3" placeholder="คำแนะนำสำหรับผู้ป่วย..." />
             </div>
           </div>
+          
         </div>
 
         <!-- Transfer -->
@@ -235,6 +236,32 @@
           </table>
         </div>
 
+        <!-- Document -->
+        <div class="card form-section">
+          <div class="section-header-row">
+            <h3 class="section-title" style="margin-bottom:0">📎 Document <span class="section-title-th">เอกสารแนบ</span></h3>
+            <button type="button" class="btn btn-secondary btn-sm" @click="openDocModal">
+              {{ existingDoc ? '🔄 Replace' : '⬆ Upload' }}
+            </button>
+          </div>
+          <div v-if="existingDoc" class="doc-preview">
+            <a :href="`${config.api_route}${existingDoc}`" target="_blank" class="doc-link">
+              📄 {{ existingDoc.split('/').pop() }}
+            </a>
+            <button type="button" class="btn btn-danger btn-sm" @click="deleteDoc">Remove</button>
+          </div>
+          <div v-else-if="docFile" class="doc-preview">
+            <span class="doc-link">📎 {{ docFile.name }}</span>
+            <span style="font-size:.75rem;color:var(--text-muted)">{{ (docFile.size/1024).toFixed(1) }} KB</span>
+            <button type="button" class="btn btn-primary btn-sm" :disabled="docUploading" @click="uploadDoc">
+              <span v-if="docUploading" class="spinner"></span>
+              <span style="color:white">{{ docUploading ? 'Uploading…' : '⬆ Save to server' }}</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" @click="docFile = null">✕</button>
+          </div>
+          <div v-else class="drug-empty">No document attached / ไม่มีเอกสารแนบ</div>
+        </div>
+
       </div><!-- /single-col -->
 
       <!-- ── Error & Actions ────────────────────────────────────────────────── -->
@@ -304,6 +331,55 @@
         </div>
       </div>
     </div>
+  <!-- Document Upload Modal -->
+  <div v-if="docModal" class="modal-overlay" @click.self="closeDocModal">
+    <div class="modal doc-modal">
+      <div class="modal-header">
+        <h3 class="modal-title">📎 <span class="label-en">Upload Document</span><span class="label-th">แนบเอกสาร</span></h3>
+        <button type="button" class="btn btn-secondary btn-sm btn-icon" @click="closeDocModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Drop zone -->
+        <div
+          class="drop-zone"
+          :class="{ 'drop-zone--over': docDragging, 'drop-zone--has-file': docFile }"
+          @dragover.prevent="docDragging = true"
+          @dragleave.prevent="docDragging = false"
+          @drop.prevent="onDocDrop"
+          @click="docFileInput?.click()"
+        >
+          <input
+            ref="docFileInput"
+            type="file"
+            accept=".pdf,image/*"
+            style="display:none"
+            @change="onDocFileChange"
+          />
+            <div class="drop-icon">{{ docFile ? '📄' : '⬆' }}</div>
+            <p class="drop-hint">
+              <span class="label-en">{{ docFile ? 'Click or drop to replace' : 'Drag & drop or click to select' }}</span>
+            </p>
+            <p class="drop-sub"><span class="label-th">PDF, JPEG, PNG, WEBP (สูงสุด 10 MB)</span></p>
+          </div>
+
+          <!-- Selected file row -->
+          <div v-if="docFile" class="doc-selected-file">
+            <span class="doc-file-icon">📎</span>
+            <span class="doc-file-name">{{ docFile.name }}</span>
+            <span class="doc-file-size">{{ (docFile.size / 1024).toFixed(1) }} KB</span>
+            <button type="button" class="doc-file-remove" @click.stop="docFile = null" title="Remove">✕</button>
+          </div>
+
+        <div v-if="docError" class="alert alert-error" style="margin-top:10px">{{ docError }}</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" @click="closeDocModal">Cancel</button>
+        <button type="button" class="btn btn-primary" :disabled="!docFile" @click="docModal = false">
+          <span style="color:white">📎 Attach</span>
+        </button>
+      </div>
+    </div>
+  </div>
   </div>
 </template>
 
@@ -598,6 +674,7 @@ async function load() {
       suggestion:    d.suggestion  ?? '',
       drugs:         d.drugs       ?? [],
     }
+    existingDoc.value = d.document_path ?? null
   } catch {
     error.value = 'Failed to load OPD record'
   } finally {
@@ -650,6 +727,72 @@ async function loadReasons() {
     const res = await api.get(`${config.api_route}/reasons`, { params: { page: 1, limit: 100 } })
     reasons.value = res.data.data.items
   } catch {}
+}
+
+// ── Document upload ───────────────────────────────────────────────────────────
+const docModal     = ref(false)
+const docFile      = ref<File | null>(null)
+const docDragging  = ref(false)
+const docUploading = ref(false)
+const docError     = ref('')
+const existingDoc  = ref<string | null>(null)
+const savedOpdId   = ref<number | null>(null)
+const docFileInput = ref<HTMLInputElement | null>(null)
+
+function openDocModal() {
+  docFile.value  = null
+  docError.value = ''
+  docModal.value = true
+}
+
+function closeDocModal() {
+  docModal.value = false
+  if (savedOpdId.value && !isEdit.value) router.push('/opd')
+}
+
+function onDocDrop(e: DragEvent) {
+  docDragging.value = false
+  const file = e.dataTransfer?.files?.[0]
+  if (file) docFile.value = file
+}
+
+function onDocFileChange(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (file) docFile.value = file
+}
+
+async function uploadDoc() {
+  if (!docFile.value) return
+  const opdId = savedOpdId.value ?? routeId.value
+  if (!opdId) return
+  docError.value     = ''
+  docUploading.value = true
+  try {
+    const fd = new FormData()
+    fd.append('document', docFile.value)
+    const res = await api.post(`${config.api_route}/opd/${opdId}/document`, fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+    existingDoc.value = res.data.data.document_path
+    docFile.value     = null
+    docModal.value    = false
+    if (savedOpdId.value && !isEdit.value) router.push('/opd')
+  } catch (e: any) {
+    docError.value = e.response?.data?.message ?? 'Upload failed'
+  } finally {
+    docUploading.value = false
+  }
+}
+
+async function deleteDoc() {
+  const opdId = routeId.value
+  if (!opdId || !existingDoc.value) return
+  try {
+    await api.delete(`${config.api_route}/opd/${opdId}/document`)
+    existingDoc.value = null
+  } catch (e: any) {
+    alert(e.response?.data?.message ?? 'Delete failed')
+  }
 }
 
 onMounted(() => { load(); loadReasons(); loadSymtomGroups() })
@@ -908,4 +1051,61 @@ textarea.form-control { resize: vertical; min-height: 72px; line-height: 1.5; }
   display: flex;
   flex-direction: column;
 }
+
+/* ── Document ─────────────────────────────────────────────────────────────── */
+.doc-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0 2px;
+  flex-wrap: wrap;
+}
+.doc-link {
+  font-size: .875rem;
+  font-weight: 600;
+  color: var(--blue-700);
+  text-decoration: none;
+  word-break: break-all;
+}
+.doc-link:hover { text-decoration: underline; }
+
+.doc-modal { width: 460px; max-width: 96vw; }
+
+.drop-zone {
+  border: 2px dashed var(--blue-300);
+  border-radius: var(--radius-md);
+  padding: 36px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+  user-select: none;
+}
+.drop-zone:hover,
+.drop-zone--over    { background: var(--blue-50); border-color: var(--blue-500); }
+.drop-zone--has-file { border-color: #16a34a; background: #f0fdf4; }
+
+.drop-icon { font-size: 2rem; margin-bottom: 8px; }
+.drop-hint { font-size: .875rem; font-weight: 600; color: var(--text-primary); margin: 0; }
+.drop-sub  { font-size: .75rem; color: var(--text-muted); margin: 4px 0 0; }
+
+.doc-selected-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: var(--radius-sm);
+  font-size: .85rem;
+}
+.doc-file-icon { font-size: 1rem; flex-shrink: 0; }
+.doc-file-name { font-weight: 600; color: #15803d; flex: 1; word-break: break-all; }
+.doc-file-size { font-size: .75rem; color: var(--text-muted); white-space: nowrap; }
+.doc-file-remove {
+  background: none; border: none; cursor: pointer;
+  color: var(--text-muted); font-size: .8rem;
+  padding: 2px 5px; border-radius: 3px; flex-shrink: 0;
+}
+.doc-file-remove:hover { background: #fee2e2; color: #dc2626; }
 </style>

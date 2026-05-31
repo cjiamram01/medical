@@ -160,7 +160,8 @@ const navItems: NavEntry[] = [
       { to: '/reports/drug-expense', icon: '💊', label: 'Drug Expense', labelTh: 'เบิกจ่ายยา' },
       { to: '/reports/opd',      icon: '🏨', label: 'OPD Report',     labelTh: 'รายงาน OPD' },
       { to: '/reports/stock-in', icon: '📥', label: 'Stock-In Report', labelTh: 'รายงานรับยา' },
-      { to: '/reports/adjust',   icon: '📋', label: 'Adjust Report',   labelTh: 'รายงานปรับสต็อก' },
+      { to: '/reports/adjust',        icon: '📋', label: 'Adjust Report',  labelTh: 'รายงานปรับสต็อก' },
+      { to: '/reports/opd-crosstab', icon: '📊', label: 'OPD Crosstab',    labelTh: 'รายงานสรุป OPD' },
     ],
   },
 ]

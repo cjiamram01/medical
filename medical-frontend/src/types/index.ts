@@ -223,6 +223,7 @@ export interface DepartmentInput {
 export interface StockIn {
   id: number
   drug_code: string
+  drug_name: string | null
   lot_number: string
   qty: number
   unit_price: number | null

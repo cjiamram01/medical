@@ -89,6 +89,11 @@ if (preg_match('#^/users/(\d+)/profile$#', $uri, $m) && $method === 'PUT') {
     exit();
 }
 
+if (preg_match('#^/opd/(\d+)/document$#', $uri, $m)) {
+    if ($method === 'POST')   { (new OpdController())->uploadDocument((int)$m[1]); exit(); }
+    if ($method === 'DELETE') { (new OpdController())->deleteDocument((int)$m[1]); exit(); }
+}
+
 if ($uri === '/patients/search' && $method === 'GET') {
     (new PatientsController())->search();
     exit();
@@ -171,6 +176,11 @@ if ($uri === '/reports/stock-in' && $method === 'GET') {
 
 if ($uri === '/reports/notifications' && $method === 'GET') {
     (new ReportController())->notifications();
+    exit();
+}
+
+if ($uri === '/reports/opd-crosstab' && $method === 'GET') {
+    (new ReportController())->opdCrosstab();
     exit();
 }
 

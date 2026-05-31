@@ -178,7 +178,7 @@ class DrugsController {
             ':min_stock' => $body['min_stock'] ?? null,
             ':stock'     => $body['stock']     ?? null,
             ':bar_code'  => $body['bar_code']  ?? null,
-            ':unit_price' => $body['unit_price'] ?? null,
+            ':unit_price' => $body['unit_price'] ?? 0,
             ':expire_day' => $body['expire_day'] ?? 0,
             ':id'        => $id,
         ]);

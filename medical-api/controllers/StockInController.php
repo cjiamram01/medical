@@ -26,33 +26,46 @@ class StockInController {
         $params = [];
 
         if ($search !== '') {
-            $where[]          = "(drug_code LIKE :s OR lot_number LIKE :s2)";
+            $where[]          = "(A.drug_code LIKE :s OR A.lot_number LIKE :s2 OR D.drug_name LIKE :s3)";
             $params[':s']     = "%$search%";
             $params[':s2']    = "%$search%";
+            $params[':s3']    = "%$search%";
         }
         if ($supplier !== '') {
-            $where[]             = "supplier = :supplier";
+            $where[]             = "A.supplier = :supplier";
             $params[':supplier'] = $supplier;
         }
         if ($dateFrom !== '') {
-            $where[]              = "created_date >= :date_from";
+            $where[]              = "A.created_date >= :date_from";
             $params[':date_from'] = $dateFrom;
         }
         if ($dateTo !== '') {
-            $where[]            = "created_date <= :date_to";
+            $where[]            = "A.created_date <= :date_to";
             $params[':date_to'] = $dateTo . ' 23:59:59';
         }
 
         $whereClause = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+        $joinClause  = 'FROM stock_in A LEFT JOIN drugs_store D ON A.drug_code = D.drug_code 
+        INNER JOIN suppliers S ON A.supplier = S.code
+        ';
 
-        $countStmt = $this->db->prepare("SELECT COUNT(*) FROM stock_in $whereClause");
+        $countStmt = $this->db->prepare("SELECT COUNT(*) $joinClause $whereClause");
         $countStmt->execute($params);
         $total = (int)$countStmt->fetchColumn();
 
         $stmt = $this->db->prepare(
-            "SELECT id, drug_code, lot_number, qty, unit_price, supplier, created_date
-             FROM stock_in $whereClause
-             ORDER BY created_date DESC
+            "SELECT 
+                    A.id, 
+                    A.drug_code,
+                    D.drug_name,
+                    A.lot_number,
+                    A.qty,
+                    A.unit_price,
+                    S.supplier_name AS supplier, 
+                    A.created_date
+             $joinClause 
+             $whereClause
+             ORDER BY A.created_date DESC
              LIMIT :limit OFFSET :offset"
         );
         foreach ($params as $k => $v) $stmt->bindValue($k, $v);

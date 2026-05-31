@@ -192,6 +192,56 @@ class ReportController {
         $this->paginate($sql, $params, $countSql, $params);
     }
 
+    // ── GET /reports/opd-crosstab ─────────────────────────────────────────────
+    public function opdCrosstab(): void {
+        $where  = [];
+        $params = [];
+
+        $this->dateParams($where, $params, 'A.admiss_date');
+
+        if (!empty($_GET['customer_code'])) {
+            $where[] = 'B.customer_code = :customer_code';
+            $params[':customer_code'] = $_GET['customer_code'];
+        }
+
+        $w = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+
+        $sql = "
+            SELECT
+                A.id,
+                A.admiss_date,
+                D.name_th        AS symptom,
+                B.gender,
+                B.customer_code,
+                F.company_name,
+                A.charge,
+                (
+                    SELECT SUM(T.Total_price)
+                    FROM opd_drugs_trans T
+                    WHERE T.opd_no = A.id
+                ) AS drug_charge
+            FROM opd A
+            INNER JOIN patients       B ON A.patient_code   = B.code
+            INNER JOIN departments    C ON B.department      = C.code
+            INNER JOIN symtom_groups  D ON A.symtomp_group   = D.code
+            LEFT  JOIN company_profiles F ON B.customer_code = F.code
+            $w
+            ORDER BY A.admiss_date DESC
+        ";
+
+        $countSql = "
+            SELECT COUNT(*)
+            FROM opd A
+            INNER JOIN patients       B ON A.patient_code   = B.code
+            INNER JOIN departments    C ON B.department      = C.code
+            INNER JOIN symtom_groups  D ON A.symtomp_group   = D.code
+            LEFT  JOIN company_profiles F ON B.customer_code = F.code
+            $w
+        ";
+
+        $this->paginate($sql, $params, $countSql, $params);
+    }
+
     // ── GET /reports/notifications ────────────────────────────────────────────
     public function notifications(): void {
         $where  = [];

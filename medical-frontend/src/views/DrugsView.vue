@@ -375,6 +375,7 @@ const form = ref<DrugInput>({
   unit: "",
   stock: 0,
   min_stock: 0,
+  unit_price: 0,
   expire_day: 0,
 });
 
@@ -457,6 +458,7 @@ function openEdit(d: Drug) {
     min_stock: d.min_stock,
     bar_code: d.bar_code ?? "",
     expire_day: d.expire_day ?? 0,
+    unit_price: d.unit_price ?? 0,
   };
   formError.value = "";
   showModal.value = true;

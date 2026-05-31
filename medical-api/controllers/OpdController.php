@@ -122,7 +122,7 @@ class OpdController {
             $stmt = $this->db->prepare("
                 INSERT INTO opd (patient_code, admiss_date, admiss_time, shift_type, reason, bp, temperature,
                     pulse, symtomp_group, symtomp_type, rest_from, rest_to, is_transfer, hospital,
-                    issue_start, issue_end, is_issue, symptom, suggestion, charge)
+                    issue_start, issue_end, is_issue, symptom, suggestion, charge,document_path)
                 VALUES (:patient_code, :admiss_date, :admiss_time, :shift_type, :reason, :bp, :temperature,
                     :pulse, :symtomp_group, :symtomp_type, :rest_from, :rest_to, :is_transfer, :hospital,
                     :issue_start, :issue_end, :is_issue, :symptom, :suggestion, :charge)
@@ -148,6 +148,7 @@ class OpdController {
                 ':symptom'       => $body['symptom']       ?? null,
                 ':suggestion'    => $body['suggestion']    ?? null,
                 ':charge'        => $body['charge']        ?? null,
+              
             ]);
             $opdId = (int)$this->db->lastInsertId();
 
@@ -251,7 +252,7 @@ class OpdController {
                 ':is_issue'      => (int)(bool)($body['is_issue']    ?? 0),
                 ':symptom'       => $body['symptom']       ?? null,
                 ':suggestion'    => $body['suggestion']    ?? null,
-                ':charge'        => $body['charge']        ?? null,
+                ':charge'        => $body['charge']        ?? null
             ]);
 
             if (array_key_exists('drugs', $body)) {
@@ -309,6 +310,83 @@ class OpdController {
         $this->db->prepare("DELETE FROM opd_drugs_trans WHERE opd_no = :id")->execute([':id' => $id]);
         $this->db->prepare("DELETE FROM opd WHERE id = :id")->execute([':id' => $id]);
         Response::success(null, 'OPD record deleted');
+    }
+
+    /** POST /opd/{id}/document — multipart/form-data, field: document */
+    public function uploadDocument(int $id): void {
+        $stmt = $this->db->prepare("SELECT id FROM opd WHERE id = :id");
+        $stmt->execute([':id' => $id]);
+        if (!$stmt->fetch()) Response::notFound('OPD record not found');
+
+        if (empty($_FILES['document'])) {
+            Response::error("File field 'document' is required");
+        }
+
+        $file     = $_FILES['document'];
+        $maxBytes = 10 * 1024 * 1024; // 10 MB
+
+        $allowed = [
+            'application/pdf',
+            'image/jpeg',
+            'image/png',
+            'image/webp',
+            'image/gif',
+        ];
+
+        $mime = mime_content_type($file['tmp_name']);
+        if (!in_array($mime, $allowed, true)) {
+            Response::error('Invalid file type. Allowed: PDF, JPEG, PNG, WEBP, GIF');
+        }
+        if ($file['size'] > $maxBytes) {
+            Response::error('File exceeds the 10 MB limit');
+        }
+
+        $uploadDir = __DIR__ . '/../uploads/opd-docs/';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+
+        // Remove old file if one exists
+        $existing = $this->db->prepare("SELECT document_path FROM opd WHERE id = :id");
+        $existing->execute([':id' => $id]);
+        $oldPath = $existing->fetchColumn();
+        if ($oldPath) {
+            $absOld = __DIR__ . '/..' . $oldPath;
+            if (is_file($absOld)) @unlink($absOld);
+        }
+
+        $ext      = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+        $filename = 'opd_' . $id . '_' . time() . '.' . $ext;
+        $destPath = $uploadDir . $filename;
+
+        if (!move_uploaded_file($file['tmp_name'], $destPath)) {
+            Response::error('Failed to save file', 500);
+        }
+
+        $docUrl = '/uploads/opd-docs/' . $filename;
+
+        $this->db->prepare("UPDATE opd SET document_path = :url WHERE id = :id")
+                 ->execute([':url' => $docUrl, ':id' => $id]);
+
+        Response::success(['document_path' => $docUrl], 'Document uploaded successfully');
+    }
+
+    /** DELETE /opd/{id}/document */
+    public function deleteDocument(int $id): void {
+        $stmt = $this->db->prepare("SELECT document_path FROM opd WHERE id = :id");
+        $stmt->execute([':id' => $id]);
+        $row = $stmt->fetch();
+        if (!$row) Response::notFound('OPD record not found');
+
+        if ($row['document_path']) {
+            $absPath = __DIR__ . '/..' . $row['document_path'];
+            if (is_file($absPath)) @unlink($absPath);
+        }
+
+        $this->db->prepare("UPDATE opd SET document_path = NULL WHERE id = :id")
+                 ->execute([':id' => $id]);
+
+        Response::success(null, 'Document removed');
     }
 
     private function getBody(): array {

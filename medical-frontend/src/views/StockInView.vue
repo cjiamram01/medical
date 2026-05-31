@@ -33,6 +33,7 @@
             <tr>
               <th><span class="label-th">#</span></th>
               <th><span class="label-th">รหัสยา</span></th>
+              <th><span class="label-th">ชื่อยา</span></th>
               <th><span class="label-th">เลขล็อต</span></th>
               <th><span class="label-th">จำนวน</span></th>
               <th><span class="label-th">ผู้จัดจำหน่าย</span></th>
@@ -41,13 +42,14 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-if="loading"><td colspan="7" class="empty-state"><p><span class="label-en">Loading...</span><span class="label-th">กำลังโหลด...</span></p></td></tr>
+            <tr v-if="loading"><td colspan="8" class="empty-state"><p><span class="label-en">Loading...</span><span class="label-th">กำลังโหลด...</span></p></td></tr>
             <tr v-else-if="items.length === 0">
-              <td colspan="7"><div class="empty-state"><div class="empty-icon">📦</div><p><span class="label-en">No stock-in records</span><span class="label-th">ไม่พบข้อมูลการรับยา</span></p></div></td>
+              <td colspan="8"><div class="empty-state"><div class="empty-icon">📦</div><p><span class="label-en">No stock-in records</span><span class="label-th">ไม่พบข้อมูลการรับยา</span></p></div></td>
             </tr>
             <tr v-for="(s, i) in items" :key="s.id">
-              <td><span class="row-index">{{ (page - 1) * 20 + i + 1 }}</span></td>
+              <td><span class="row-index">{{ (page - 1) * 10 + i + 1 }}</span></td>
               <td><strong>{{ s.drug_code }}</strong></td>
+              <td>{{ s.drug_name || '—' }}</td>
               <td><span class="badge badge-gray">{{ s.lot_number }}</span></td>
               <td><span class="badge badge-green">+{{ s.qty }}</span></td>
               <td>{{ s.supplier || '—' }}</td>
@@ -247,7 +249,7 @@ async function load() {
   loading.value = true
   try {
     const res = await api.get(`${config.api_route}/stock-in`, {
-      params: { page: page.value, limit: 20, search: search.value, date_from: dateFrom.value, date_to: dateTo.value }
+      params: { page: page.value, limit: 10, search: search.value, date_from: dateFrom.value, date_to: dateTo.value }
     })
     const d = res.data.data
     items.value      = d.items
