@@ -27,6 +27,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="db_medical Migration API",
+    root_path=settings.app_root_path,
     description=(
         "Upload CSV or Excel files to migrate data into the **db_medical** database.\n\n"
         "### Supported tables\n"

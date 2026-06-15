@@ -43,10 +43,15 @@ CREATE TABLE `company_profiles` (
   `company_profile` text DEFAULT NULL,
   `address` text DEFAULT NULL,
   `logo` varchar(200) DEFAULT NULL,
+  `register_date` datetime DEFAULT NULL,
+  `created_date` datetime DEFAULT NULL,
+  `status` tinyint(4) DEFAULT 1,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
 
 /*Data for the table `company_profiles` */
+
+insert  into `company_profiles`(`id`,`code`,`company_name`,`company_profile`,`address`,`logo`,`register_date`,`created_date`,`status`) values (2,'COM-6A19BBC9CFC1C','Srinakorn','','','/uploads/companies/user_2_1780110383.jpg','2026-05-29 00:00:00','2026-05-29 16:16:09',1),(3,'COM-6A1A55075A033','ประจักษ์อุตสาหกรรม','','123544',NULL,'2026-05-30 00:00:00','2026-05-30 03:09:59',1);
 
 /*Table structure for table `departments` */
 
@@ -94,12 +99,13 @@ CREATE TABLE `drugs_store` (
   `stock` int(11) DEFAULT NULL,
   `bar_code` varchar(200) DEFAULT NULL,
   `expire_day` int(11) DEFAULT NULL,
+  `unit_price` decimal(18,2) DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `drugs_store` */
 
-insert  into `drugs_store`(`id`,`drug_code`,`drug_name`,`drug_type`,`unit`,`min_stock`,`updated_date`,`created_date`,`stock`,`bar_code`,`expire_day`) values (1,'DRG-63BDFD70','Chlofeniramine','D01','เม็ด',100,'2026-05-23 07:16:21','2026-05-22 15:46:47',0,'xxxx0101',100),(2,'DRG-B265BA15','Paracetamol','D01','เม็ด',100,'2026-05-26 03:42:05','2026-05-22 15:53:10',70,'xxxx0102',100),(3,'DRG-5390904D','Peniciline','D01','เม็ด',100,'2026-05-25 03:04:08','2026-05-22 15:53:45',0,'xxxx0103',100),(4,'DRG-2CBF57F7','Amoxicillin','D03','เม็ด',100,'2026-05-25 07:35:11','2026-05-25 03:05:52',100,'XDX00123',100);
+insert  into `drugs_store`(`id`,`drug_code`,`drug_name`,`drug_type`,`unit`,`min_stock`,`updated_date`,`created_date`,`stock`,`bar_code`,`expire_day`,`unit_price`) values (1,'DRG-63BDFD70','Chlofeniramine','D01','เม็ด',100,'2026-05-30 14:05:37','2026-05-22 15:46:47',100,'xxxx0101',100,'1.00'),(2,'DRG-B265BA15','Paracetamol','D01','แผง',100,'2026-05-31 13:22:12','2026-05-22 15:53:10',58,'xxxx0102',100,'35.00'),(3,'DRG-5390904D','Peniciline','D01','แผง',100,'2026-05-30 14:08:11','2026-05-22 15:53:45',100,'xxxx0103',100,'60.00'),(4,'DRG-2CBF57F7','Amoxicillin','D03','แผง',100,'2026-05-30 14:30:43','2026-05-25 03:05:52',96,'XDX00123',100,'100.00'),(5,'DRG-56B73FDD','Milk of Magnesia','D03','ขวด',100,'2026-06-01 13:14:08','2026-05-27 07:30:30',99,'DA123XC',50,'80.00'),(6,'DRG-C684E03F','Antihistamine (Non-drowsy, e.g., Loratadine','D03','แผง',50,'2026-05-30 14:26:45','2026-05-27 07:33:52',99,'XD00102s',100,'80.00'),(7,'DRG-BA3FBB8A','Antihistamine (Non-drowsy)','D03','แผง',100,'2026-05-30 14:09:39','2026-05-27 07:35:01',100,'HS123445',100,'60.00'),(8,'DRG-0BC1D2B3','Antacid / Carminative Tablets','D03','แผง',100,'2026-06-01 13:14:08','2026-05-27 07:36:19',99,'DG00234',100,'100.00'),(9,'DRG-957E3B60','Oral Rehydration Salts (ORS)','D03','ซอง',100,'2026-05-31 13:18:46','2026-05-27 07:37:14',85,'DFFE001',100,'40.00'),(10,'DRG-EAEF08C0','Activated Charcoal','D03','แผง',100,'2026-06-01 13:14:08','2026-05-27 07:37:59',99,'DSEEEE001',100,'90.00'),(11,'DRG-D9ECC3F7','Cough Syrup / Mucolytic','D03','ขวด',100,'2026-05-30 14:02:48','2026-05-27 07:39:20',0,'DET12001',100,'80.00'),(12,'DRG-2B7B6730','Normal Saline Solution (NSS)','D02','ขวด',200,'2026-05-30 14:01:23','2026-05-27 07:40:05',0,'FE00123',100,'40.00'),(13,'DRG-C588FDD7','Ethyl Alcohol (70%)','D02','ขวด',50,'2026-05-30 14:03:53','2026-05-27 07:49:54',50,'ETH0012',100,'50.00'),(14,'DRG-DBE85775','Calamine Lotion','D02','ขวด',50,'2026-05-30 14:11:25','2026-05-27 07:50:36',100,'CAL00122',100,'99.99'),(15,'DRG-9BB4ACB6','Hydrocortisone Cream','D02','หลอด',20,'2026-05-30 14:12:03','2026-05-27 07:51:47',100,'CRM001',100,'100.00');
 
 /*Table structure for table `notifications` */
 
@@ -116,11 +122,9 @@ CREATE TABLE `notifications` (
   `reason` varchar(20) DEFAULT NULL,
   `description` mediumtext DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*Data for the table `notifications` */
-
-insert  into `notifications`(`id`,`drug_code`,`lot_number`,`qty`,`stock`,`created_date`,`updated_date`,`reason`,`description`) values (4,'DRG-B265BA15','LOT-CFDB640C0A538B93',30,70,'2026-05-26 03:42:05','2026-05-26 03:42:05','SR02','หมดอายุไป 30');
 
 /*Table structure for table `opd` */
 
@@ -145,10 +149,16 @@ CREATE TABLE `opd` (
   `issue_start` datetime DEFAULT NULL,
   `issue_end` datetime DEFAULT NULL,
   `is_issue` tinyint(1) DEFAULT NULL,
+  `symptom` text DEFAULT NULL,
+  `suggestion` text DEFAULT NULL,
+  `charge` decimal(18,0) DEFAULT NULL,
+  `document_path` varchar(500) DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=24 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
 
 /*Data for the table `opd` */
+
+insert  into `opd`(`id`,`patient_code`,`admiss_date`,`admiss_time`,`shift_type`,`reason`,`bp`,`temperature`,`pulse`,`symtomp_group`,`symtomp_type`,`rest_from`,`rest_to`,`is_transfer`,`hospital`,`issue_start`,`issue_end`,`is_issue`,`symptom`,`suggestion`,`charge`,`document_path`) values (14,'PAT-6A100FA0091DC','2026-05-30','21:21:00','S01','R01',120,37,90,'A09','T01',NULL,NULL,0,'',NULL,NULL,0,'อาการติดเชื้อในลำใส้','กินน้ำเยอะๆ งดนำ น้ำตาล',NULL,'/uploads/opd-docs/opd_14_1780319648.pdf'),(15,'PAT-6A165FB58682D','2026-05-30','21:23:00','S01','R01',120,37,90,'G43','T02',NULL,NULL,0,'',NULL,NULL,0,'ปวดหัวหนักมา','กินยาแล้วนอนพัก','100',NULL),(16,'PAT-6A166048BCBCA','2026-05-30','21:24:00','S01','R01',120,37,90,'H10.9','T01',NULL,NULL,0,'',NULL,NULL,0,'ปวดตา','นอนพักกินยา','200',NULL),(17,'PAT-6A165FB58682D','2026-05-30','21:26:00','S02','R03',120,37,90,'A01','T01',NULL,NULL,0,'',NULL,NULL,0,'ปวดหลังกระดูกทับเส้น','นอนพัก','100',NULL),(18,'PAT-6A100FA0091DC','2026-05-30','21:29:00','S01','R03',120,37,90,'A02','T01',NULL,NULL,0,'',NULL,NULL,0,'ตัวร้อน','นอนพัก','100',NULL),(19,'PAT-6A100FA0091DC','2026-05-31','19:55:00','S01','R03',120,37,90,'A01','T01',NULL,NULL,0,'',NULL,NULL,0,'xxxx','xxxxx','0','/uploads/opd-docs/opd_19_1780233052.pdf'),(20,'PAT-6A100FA0091DC','2026-05-31','19:55:00','S01','R03',120,37,90,'A01','T01',NULL,NULL,0,'',NULL,NULL,0,'xxxx','xxxxx','0','/uploads/opd-docs/opd_20_1780233074.jpg'),(21,'PAT-6A100FA0091DC','2026-05-31','20:11:00','S03','R01',120,37,90,'A09','T02',NULL,NULL,0,'',NULL,NULL,0,'Dehydration','Dring more water','0',NULL),(22,'PAT-6A100FA0091DC','2026-05-31','19:55:00','S01','R03',120,37,90,'A01','T01',NULL,NULL,0,'',NULL,NULL,0,'xxxx','xxxxx','0','/uploads/opd-docs/opd_22_1780233545.jpg'),(23,'PAT-6A100FA0091DC','2026-05-31','12:42:00','S02','R01',120,37,90,'G43','T01',NULL,NULL,0,'',NULL,NULL,0,'ปวดหัว','นอนพัก','0','/uploads/opd-docs/opd_23_1780233732.pdf');
 
 /*Table structure for table `opd_drugs_trans` */
 
@@ -160,12 +170,13 @@ CREATE TABLE `opd_drugs_trans` (
   `drug_code` varchar(20) DEFAULT NULL,
   `quantity` int(11) DEFAULT NULL,
   `created_date` datetime DEFAULT NULL,
+  `total_price` decimal(18,2) DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=58 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
 
 /*Data for the table `opd_drugs_trans` */
 
-insert  into `opd_drugs_trans`(`id`,`opd_no`,`drug_code`,`quantity`,`created_date`) values (2,3,'DRG-B265BA15',1,'2026-05-23 02:26:28'),(3,3,'DRG-63BDFD70',1,'2026-05-23 02:26:28');
+insert  into `opd_drugs_trans`(`id`,`opd_no`,`drug_code`,`quantity`,`created_date`,`total_price`) values (25,15,'DRG-B265BA15',1,'2026-05-30 14:24:43','35.00'),(26,16,'DRG-C684E03F',1,'2026-05-30 14:26:45','80.00'),(27,17,'DRG-2CBF57F7',3,'2026-05-30 14:28:18','300.00'),(28,18,'DRG-B265BA15',1,'2026-05-30 14:30:43','35.00'),(29,18,'DRG-2CBF57F7',1,'2026-05-30 14:30:43','35.00'),(45,20,'DRG-B265BA15',10,'2026-05-31 13:11:13',NULL),(50,19,'DRG-B265BA15',10,'2026-05-31 13:17:42',NULL),(51,21,'DRG-957E3B60',15,'2026-05-31 13:18:46',NULL),(53,22,'DRG-B265BA15',10,'2026-05-31 13:19:05',NULL),(54,23,'DRG-B265BA15',10,'2026-05-31 13:22:12',NULL),(55,14,'DRG-56B73FDD',1,'2026-06-01 13:14:08',NULL),(56,14,'DRG-0BC1D2B3',1,'2026-06-01 13:14:08',NULL),(57,14,'DRG-EAEF08C0',1,'2026-06-01 13:14:08',NULL);
 
 /*Table structure for table `patients` */
 
@@ -183,11 +194,11 @@ CREATE TABLE `patients` (
   `customer_code` varchar(20) DEFAULT NULL,
   `created_date` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
 
 /*Data for the table `patients` */
 
-insert  into `patients`(`id`,`code`,`first_name`,`last_name`,`department`,`position`,`gender`,`birth_date`,`customer_code`,`created_date`) values (2,'PAT-6A100FA0091DC','chatchai','jiamram','GR001','GR002','M','2026-05-22 00:00:00','DTC001','2026-05-22 08:11:12');
+insert  into `patients`(`id`,`code`,`first_name`,`last_name`,`department`,`position`,`gender`,`birth_date`,`customer_code`,`created_date`) values (2,'PAT-6A100FA0091DC','chatchai','jiamram','D01','Programer','M','2026-05-22 00:00:00','COM-6A19BBC9CFC1C','2026-05-22 08:11:12'),(3,'PAT-6A165FB58682D','Sompol','Skolthee','D03','Manager','M','1976-01-01 00:00:00','COM-6A1A55075A033','2026-05-27 03:06:29'),(4,'PAT-6A165FE1E0E2E','Mana','Karapapan','D01','IT Manager','M','2005-06-05 00:00:00','COM-6A19BBC9CFC1C','2026-05-27 03:07:13'),(5,'PAT-6A166048BCBCA','Sakoltee','Srimano','D02','Production Engineer','F','2010-03-01 00:00:00','COM-6A1A55075A033','2026-05-27 03:08:56');
 
 /*Table structure for table `reasons` */
 
@@ -233,12 +244,14 @@ CREATE TABLE `stock_in` (
   `received_date` datetime DEFAULT NULL,
   `expired_date` datetime DEFAULT NULL,
   `updated_date` datetime DEFAULT NULL,
+  `receive_stock` int(11) DEFAULT NULL,
+  `unit_price` decimal(18,2) DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=36 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 /*Data for the table `stock_in` */
 
-insert  into `stock_in`(`id`,`drug_code`,`lot_number`,`qty`,`created_date`,`supplier`,`received_date`,`expired_date`,`updated_date`) values (9,'DRG-2CBF57F7','LOT-5A9E3CDB98FA334F',100,'2026-05-25 00:00:00','SUP-324FD69F','2026-05-25 00:00:00','2026-09-02 00:00:00',NULL),(10,'DRG-B265BA15','LOT-CFDB640C0A538B93',100,'2026-05-25 00:00:00','SUP-C4F1F400','2026-05-25 00:00:00','2026-09-02 00:00:00',NULL);
+insert  into `stock_in`(`id`,`drug_code`,`lot_number`,`qty`,`created_date`,`supplier`,`received_date`,`expired_date`,`updated_date`,`receive_stock`,`unit_price`) values (23,'DRG-C588FDD7','LOT-527D44E8322E2B69',50,'2026-05-30 00:00:00','SUP-324FD69F','2026-05-30 00:00:00','2026-09-07 00:00:00','2026-05-30 14:03:53',50,'80.00'),(24,'DRG-C684E03F','LOT-54CCB0E873C2B552',100,'2026-05-30 00:00:00','SUP-385662EC','2026-05-30 00:00:00','2026-09-07 00:00:00','2026-05-30 14:04:29',100,'60.00'),(25,'DRG-2CBF57F7','LOT-C2E709D3802C0F6A',100,'2026-05-30 00:00:00','SUP-F8A494FF','2026-05-30 00:00:00','2026-09-07 00:00:00','2026-05-30 14:04:59',100,'70.00'),(26,'DRG-63BDFD70','LOT-A24B76D538B655F6',100,'2026-05-30 00:00:00','SUP-0D198F30','2026-05-30 00:00:00','2026-09-07 00:00:00','2026-05-30 14:05:37',100,'60.00'),(27,'DRG-EAEF08C0','LOT-E5FEF9EA93B9654B',100,'2026-05-30 00:00:00','SUP-0D198F30','2026-05-30 00:00:00','2026-09-07 00:00:00','2026-05-30 14:06:07',100,'90.00'),(28,'DRG-B265BA15','LOT-565561C61D410848',100,'2026-05-30 00:00:00','SUP-F8A494FF','2026-05-30 00:00:00','2026-09-07 00:00:00','2026-05-30 14:07:43',100,'60.00'),(29,'DRG-5390904D','LOT-D7DDC3E111F16416',100,'2026-05-30 00:00:00','SUP-0D198F30','2026-05-30 00:00:00','2026-09-07 00:00:00','2026-05-30 14:08:11',100,'60.00'),(30,'DRG-56B73FDD','LOT-0BD3D707BCB76F56',100,'2026-05-30 00:00:00','SUP-C4F1F400','2026-05-30 00:00:00','2026-07-19 00:00:00','2026-05-30 14:08:58',100,'80.00'),(31,'DRG-BA3FBB8A','LOT-44355BB89C7F95C0',100,'2026-05-30 00:00:00','SUP-F8A494FF','2026-05-30 00:00:00','2026-09-07 00:00:00','2026-05-30 14:09:39',100,'60.00'),(32,'DRG-0BC1D2B3','LOT-1375F09615E4FFE8',100,'2026-05-30 00:00:00','SUP-385662EC','2026-05-30 00:00:00','2026-09-07 00:00:00','2026-05-30 14:10:13',100,'85.00'),(33,'DRG-957E3B60','LOT-4238921E905B8B5C',100,'2026-05-30 00:00:00','SUP-385662EC','2026-05-30 00:00:00','2026-09-07 00:00:00','2026-05-30 14:10:43',100,'60.00'),(34,'DRG-DBE85775','LOT-3424C6AEE1EEAD8A',100,'2026-05-30 00:00:00','SUP-C4F1F400','2026-05-30 00:00:00','2026-09-07 00:00:00','2026-05-30 14:11:25',100,'90.00'),(35,'DRG-9BB4ACB6','LOT-C8701EDDEA3CF1E2',100,'2026-05-30 00:00:00','SUP-F8A494FF','2026-05-30 00:00:00','2026-09-07 00:00:00','2026-05-30 14:12:03',100,'90.00');
 
 /*Table structure for table `suppliers` */
 
@@ -255,11 +268,11 @@ CREATE TABLE `suppliers` (
   `email` varchar(100) DEFAULT NULL,
   `created_date` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
 
 /*Data for the table `suppliers` */
 
-insert  into `suppliers`(`id`,`code`,`supplier_name`,`address`,`district`,`province`,`tel_no`,`email`,`created_date`) values (1,'SUP-F8A494FF','Srontep Chemical ','string','string','string','string','sronthep@gmail.com','2026-05-23 02:11:52'),(2,'SUP-324FD69F','Sirichanya Phamacy','153','เมือง','บุรึรัมย','0445688825','sririchanya@gmail.com','2026-05-23 09:58:51'),(3,'SUP-C4F1F400','Chemistech Phamacy','152/3 M 5 T Pruyai A Meuang P Nakhornrachasima','เมือง','นครราชสีมา','0832302608','Chemistech@gmail.com','2026-05-23 09:59:29');
+insert  into `suppliers`(`id`,`code`,`supplier_name`,`address`,`district`,`province`,`tel_no`,`email`,`created_date`) values (1,'SUP-F8A494FF','Srontep Chemical ','string','เมือง','นครราชสีมา','00832302608','sronthep@gmail.com','2026-05-23 02:11:52'),(2,'SUP-324FD69F','Sirichanya Phamacy','153','เมือง','บุรึรัมย','0445688825','sririchanya@gmail.com','2026-05-23 09:58:51'),(3,'SUP-C4F1F400','Chemistech Phamacy','152/3 M 5 T Pruyai A Meuang P Nakhornrachasima','เมือง','นครราชสีมา','0832302608','Chemistech@gmail.com','2026-05-23 09:59:29'),(4,'SUP-385662EC','Mana phesaj','15/4 maung rajburi','Maung','Samuthparkan','036458899','mana01@gmail.com','2026-05-27 07:53:44'),(5,'SUP-0D198F30','Amara Liquid Clean Co.,ltd','155','Bangkwang','Bangkok','02-5568825','AmaraCC@gmail.com','2026-05-27 07:54:43');
 
 /*Table structure for table `symtom_groups` */
 
@@ -295,12 +308,13 @@ CREATE TABLE `users` (
   `certificate_no` varchar(50) DEFAULT NULL,
   `department` varchar(20) DEFAULT NULL,
   `duty` varchar(200) DEFAULT NULL,
+  `company` varchar(30) DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 /*Data for the table `users` */
 
-insert  into `users`(`id`,`user_name`,`staff_name`,`description`,`password`,`photo_profile`,`created_date`,`role`,`certificate_no`,`department`,`duty`) values (1,'cjiamram','chatchai jiamram','-','$2y$10$ndpS8DJsKDyBzbOzuzGY7.KV6fUFmV75pGrXmytyUHzN.2XGTFyrG','','2026-05-22','admin','CERT-0125569','D01','Programmer');
+insert  into `users`(`id`,`user_name`,`staff_name`,`description`,`password`,`photo_profile`,`created_date`,`role`,`certificate_no`,`department`,`duty`,`company`) values (1,'chatchai.j','chatchai jiamram','-','$2y$10$ndpS8DJsKDyBzbOzuzGY7.KV6fUFmV75pGrXmytyUHzN.2XGTFyrG','/uploads/profiles/user_1_1779849731.jpg','2026-05-22','admin','CERT-0125569','D01','Programmer','COM-6A19BBC9CFC1C'),(2,'clerk.@','somporn srinakorn','xxx','$2y$10$vdI2NDJAsi94Y5CXFvq3KOwr/d77ukdCgdtFwMUQ.ufWrqJwH7566','','2026-06-02','staff','','D04','','COM-6A19BBC9CFC1C');
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
 /*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;

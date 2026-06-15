@@ -1,4 +1,4 @@
 {
-    "api_route": "http://localhost:8000/medical-api",
-    "api_migration": "http://localhost:8050"
+    "api_route": "http://localhost:81/medical-api",
+    "api_migration": "http://localhost:8005"
 }

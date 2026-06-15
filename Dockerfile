@@ -10,7 +10,7 @@ WORKDIR /app/medical-api
 COPY . /app
 
 # Expose port
-EXPOSE 8000
+EXPOSE 8050
 
 # Start PHP built-in server
-CMD ["php", "-S", "0.0.0.0:8000", "router.php"]
+CMD ["php", "-S", "0.0.0.0:8050", "router.php"]

@@ -689,17 +689,17 @@ async function load() {
   }
 }
 
-async function uploadData(id: number) {
-  try {
-    const fd = new FormData()
-    fd.append('data', JSON.stringify(form.value))
-    await api.post(`${config.api_route}/opd/${id}/upload`, fd, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
-  } catch (e: any) {
-    throw new Error(e.response?.data?.message ?? 'Upload failed')
-  }
-}
+// async function uploadData(id: number) {
+//   try {
+//     const fd = new FormData()
+//     fd.append('data', JSON.stringify(form.value))
+//     await api.post(`${config.api_route}/opd/${id}/upload`, fd, {
+//       headers: { 'Content-Type': 'multipart/form-data' },
+//     })
+//   } catch (e: any) {
+//     throw new Error(e.response?.data?.message ?? 'Upload failed')
+//   }
+// }
 
 async function save() {
   error.value = ''

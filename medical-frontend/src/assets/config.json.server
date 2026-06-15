@@ -1,0 +1,4 @@
+{
+    "api_route": "https://cos,nrru.ac.th/medical-api",
+    "api_migration": "https://cos.nrru.ac.th:8005"
+}

@@ -1,29 +1,8 @@
-#version: '3.8'
-
 services:
-
-  api:
-    build: .
-    container_name: medical_api
-    ports:
-      - "8000:8000"
-    volumes:
-      - .:/app
-    depends_on:
-      db:
-        condition: service_healthy
-    environment:
-      DB_HOST: db
-      DB_NAME: db_medical
-      DB_USER: root
-      DB_PASS: secret
-    restart: unless-stopped
 
   db:
     image: mariadb:10.4
     container_name: medical_db
-    ports:
-      - "3307:3306"
     environment:
       MYSQL_ROOT_PASSWORD: secret
       MYSQL_DATABASE: db_medical
@@ -38,28 +17,19 @@ services:
       start_period: 30s
     restart: unless-stopped
 
-  phpmyadmin:
-    image: phpmyadmin:latest
-    container_name: medical_phpmyadmin
-    ports:
-      - "8080:80"
-    environment:
-      PMA_HOST: db
-      MYSQL_ROOT_PASSWORD: secret
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: medical_api
     depends_on:
       db:
         condition: service_healthy
-    restart: unless-stopped
-
-  frontend:
-    build:
-      context: ./medical-frontend
-      dockerfile: Dockerfile
-    container_name: medical_frontend
-    ports:
-      - "5173:80"
-    depends_on:
-      - api
+    environment:
+      DB_HOST: db
+      DB_NAME: db_medical
+      DB_USER: root
+      DB_PASS: secret
     restart: unless-stopped
 
   migrate:
@@ -67,8 +37,6 @@ services:
       context: ./medical-db-migrate
       dockerfile: Dockerfile
     container_name: medical_migrate
-    ports:
-      - "8050:8050"
     depends_on:
       db:
         condition: service_healthy
@@ -79,7 +47,37 @@ services:
       DB_PASSWORD: secret
       DB_NAME: db_medical
       APP_HOST: 0.0.0.0
-      APP_PORT: 8050
+      APP_PORT: 8005
+      APP_ROOT_PATH: /migrate
+    restart: unless-stopped
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: medical_phpmyadmin
+    ports:
+      - "8080:80"
+    environment:
+      PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: secret
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    container_name: medical_nginx
+    ports:
+      - "8090:80"
+      - "443:443"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./ssl/apache.crt:/etc/nginx/ssl/ssl2569.crt:ro
+      - ./ssl/apache.key:/etc/nginx/ssl/apache.key:ro
+    depends_on:
+      - api
+      - migrate
     restart: unless-stopped
 
 volumes:

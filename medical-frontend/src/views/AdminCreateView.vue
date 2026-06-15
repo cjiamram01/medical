@@ -32,8 +32,8 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-if="loading"><td colspan="8" class="empty-state"><p>Loading...</p></td></tr>
-            <tr v-else-if="items.length === 0"><td colspan="8"><div class="empty-state"><div class="empty-icon">👤</div><p>No users found</p></div></td></tr>
+            <tr v-if="loading"><td colspan="9" class="empty-state"><p>Loading...</p></td></tr>
+            <tr v-else-if="items.length === 0"><td colspan="9"><div class="empty-state"><div class="empty-icon">👤</div><p>No users found</p></div></td></tr>
             <tr v-for="(u, i) in items" :key="u.id">
               <td><span class="row-index">{{ (page - 1) * 20 + i + 1 }}</span></td>
               <td><code class="mono-tag">{{ u.user_name }}</code></td>
@@ -91,6 +91,7 @@
               <select v-model="form.role" class="form-control">
                 <option value="admin">admin</option>
                 <option value="staff">staff</option>
+                <option value="nurse">nurse</option>
               </select>
             </div>
             <div class="form-group">
@@ -278,7 +279,7 @@ async function saveUser() {
   formError.value = ''
   if (!form.value.user_name)  { formError.value = 'Username is required'; return }
   if (!form.value.staff_name) { formError.value = 'Staff name is required'; return }
-  if (!form.value.password)   { formError.value = 'Password is required'; return }
+  if (!editingId.value && !form.value.password) { formError.value = 'Password is required'; return }
   saving.value = true
   try {
     if (editingId.value) await api.put(`${config.api_route}/users/${editingId.value}`, form.value)

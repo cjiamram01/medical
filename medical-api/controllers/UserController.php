@@ -121,15 +121,16 @@ class UserController {
               )
         ");
         $stmt->execute([
-            ':user_name'     => $body['user_name'],
-            ':staff_name'    => $body['staff_name'],
-            ':description'   => $body['description']   ?? '',
-            ':password'      => password_hash($body['password'], PASSWORD_BCRYPT),
-            ':photo_profile' => $body['photo_profile'] ?? '',
+            ':user_name'      => $body['user_name'],
+            ':staff_name'     => $body['staff_name'],
+            ':description'    => $body['description']    ?? '',
+            ':password'       => password_hash($body['password'], PASSWORD_BCRYPT),
+            ':photo_profile'  => $body['photo_profile']  ?? '',
+            ':role'           => $body['role']           ?? 'staff',
             ':certificate_no' => $body['certificate_no'] ?? '',
-            ':department' => $body['department'] ?? '',
-            ':duty' => $body['duty'] ?? '',
-            ':company' => $body['company'] ?? '',
+            ':department'     => $body['department']     ?? '',
+            ':duty'           => $body['duty']           ?? '',
+            ':company'        => $body['company']        ?? '',
         ]);
 
         $this->show((int)$this->db->lastInsertId());
@@ -273,7 +274,7 @@ class UserController {
                 description   = COALESCE(:description,   description),
                 password      = COALESCE(:password,      password),
                 photo_profile = COALESCE(:photo_profile, photo_profile),
-                department    = COALESCE(:department,    department),
+                department    = COALESCE(:department,    department)
             WHERE id = :id
         ");
         $stmt->execute([

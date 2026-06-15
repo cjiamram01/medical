@@ -18,7 +18,7 @@
       </div>
 
       <nav class="sidebar-nav">
-        <template v-for="item in navItems" :key="'group' in item ? item.group : item.to">
+        <template v-for="item in filteredNavItems" :key="'group' in item ? item.group : item.to">
           <!-- Group -->
           <template v-if="'group' in item">
             <button
@@ -238,6 +238,13 @@ const navItems: NavEntry[] = [
     ],
   },
 ]
+
+const filteredNavItems = computed(() => {
+  if (auth.user?.role === 'admin') return navItems
+  return navItems.filter(item =>
+    ('to' in item && item.to === '/') || ('group' in item && item.group === 'medical')
+  )
+})
 
 function toggleGroup(group: string) {
   if (expandedGroups.value.has(group)) expandedGroups.value.delete(group)

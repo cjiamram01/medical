@@ -11,7 +11,7 @@ header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 header('Content-Type: application/json; charset=UTF-8');
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
     http_response_code(200);
     exit();
 }
@@ -38,12 +38,12 @@ require_once __DIR__ . '/controllers/CompanyController.php';
 
 
 // ── Parse request ─────────────────────────────────────────────────────────────
-$method = $_SERVER['REQUEST_METHOD'];
-$uri    = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$uri    = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 
 // Strip base path if API lives in a sub-directory e.g. /medical-api
 $basePath = '/medical-api';
-if (str_starts_with($uri, $basePath)) {
+if (strncmp($uri, $basePath, strlen($basePath)) === 0) {
     $uri = substr($uri, strlen($basePath));
 }
 
@@ -231,23 +231,30 @@ foreach ($routes as $pattern => [$class, $listAction, $showAction, $updateAction
 
     if ($id === null) {
         // Collection route
-        match ($method) {
-            'GET'  => $controller->$listAction(),
-            'POST' => $controller->store(),
-            default => Response::error("Method $method not allowed", 405),
-        };
+        switch ($method) {
+            case 'GET':  $controller->$listAction(); break;
+            case 'POST': $controller->store(); break;
+            default:     Response::error("Method $method not allowed", 405);
+        }
     } else {
         // Item route
-        match ($method) {
-            'GET'    => $controller->$showAction($id),
-            'PUT'    => $updateAction
-                           ? $controller->$updateAction($id)
-                           : Response::error("Method $method not allowed", 405),
-            'DELETE' => $deleteAction
-                           ? $controller->$deleteAction($id)
-                           : Response::error("Method $method not allowed", 405),
-            default  => Response::error("Method $method not allowed", 405),
-        };
+        switch ($method) {
+            case 'GET':
+                $controller->$showAction($id);
+                break;
+            case 'PUT':
+                $updateAction
+                    ? $controller->$updateAction($id)
+                    : Response::error("Method $method not allowed", 405);
+                break;
+            case 'DELETE':
+                $deleteAction
+                    ? $controller->$deleteAction($id)
+                    : Response::error("Method $method not allowed", 405);
+                break;
+            default:
+                Response::error("Method $method not allowed", 405);
+        }
     }
     exit();
 }

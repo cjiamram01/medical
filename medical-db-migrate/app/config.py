@@ -8,7 +8,8 @@ class Settings(BaseSettings):
     db_password: str = "secret"
     db_name: str = "db_medical"
     app_host: str = "0.0.0.0"
-    app_port: int = 8050
+    app_port: int = 8005
+    app_root_path: str = ""
     debug: bool = True
 
     @property
